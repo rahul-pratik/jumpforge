@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { UserProfile, Workout, JumpRecord, WeeklyScheduleDay, DayOfWeek } from '../../type';
+import { UserProfile, Workout, JumpRecord, WeeklyScheduleDay, DayOfWeek, ExerciseItem } from '../../type';
 import { METRIC_LABELS } from '../../data/initialData';
 import { convertJumpValue, formatJumpMetric, JumpUnit } from '../../utils/units';
+import { SportSuggestionsCard } from '../SportsSuggestionsCard';
 import { Zap, Edit3, ArrowUpRight, CheckCircle2, Circle, Sparkles, Plus, ChevronRight, Dumbbell, CalendarRange, Moon, Flame, BookOpen } from 'lucide-react';
 
 interface HomeViewProps {
@@ -16,6 +17,7 @@ interface HomeViewProps {
   onOpenScheduleTab?: () => void;
   onOpenExerciseCatalog?: () => void;
   onUpdateProfile?: (profile: UserProfile) => void;
+  onAddExerciseToDaily?: (exerciseItem: ExerciseItem) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -30,6 +32,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenScheduleTab,
   onOpenExerciseCatalog,
   onUpdateProfile,
+  onAddExerciseToDaily,
 }) => {
   const [dailyNotes, setDailyNotes] = useState(todayWorkout?.notes || '');
   const [isNotesSaved, setIsNotesSaved] = useState(false);
@@ -115,6 +118,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Sport-Specific Suggestions & Match Objectives (e.g. Dunk 5 times, Score 2 header goals) */}
+      <SportSuggestionsCard
+        userProfile={userProfile}
+        onAddExerciseToDaily={onAddExerciseToDaily}
+        onOpenScheduleTab={onOpenScheduleTab}
+      />
 
       {/* Growth Summary Grid for ALL Tracked Jump Metrics */}
       <div>

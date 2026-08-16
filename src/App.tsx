@@ -235,14 +235,28 @@ export default function App() {
     }
   };
 
-  // Add Exercise from Catalog to Today's Workout
+  // Add Exercise from Catalog or Sport Drills to Today's Workout & Schedule
   const handleAddExerciseToTodayWorkout = (exerciseItem: ExerciseItem) => {
-    if (!todayWorkout) return;
-    const updatedWorkout = {
-      ...todayWorkout,
-      exercises: [...todayWorkout.exercises, exerciseItem],
-    };
-    handleSaveWorkout(updatedWorkout);
+    if (todayWorkout) {
+      const updatedWorkout = {
+        ...todayWorkout,
+        exercises: [...todayWorkout.exercises, exerciseItem],
+      };
+      handleSaveWorkout(updatedWorkout);
+    }
+    const days: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const todayName = days[new Date().getDay()];
+    setWeeklySchedule((prev) =>
+      prev.map((day) => {
+        if (day.day === todayName) {
+          return {
+            ...day,
+            exercises: [...day.exercises, exerciseItem],
+          };
+        }
+        return day;
+      })
+    );
   };
 
   // Add Warmup Step from Catalog to Today's Workout
@@ -454,6 +468,7 @@ export default function App() {
               onOpenScheduleTab={() => setCurrentTab('schedule')}
               onOpenExerciseCatalog={() => setCurrentTab('catalog')}
               onUpdateProfile={setUserProfile}
+              onAddExerciseToDaily={handleAddExerciseToTodayWorkout}
             />
           </ViewErrorBoundary>
         )}
@@ -477,21 +492,7 @@ export default function App() {
             <CatalogView
               userProfile={userProfile}
               onUpgrade={() => setUserProfile({ ...userProfile, subscriptionStatus: 'Pro Athlete' })}
-              onAddExerciseToDaily={(newItem) => {
-                const days: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-                const todayName = days[new Date().getDay()];
-                setWeeklySchedule((prev) =>
-                  prev.map((day) => {
-                    if (day.day === todayName) {
-                      return {
-                        ...day,
-                        exercises: [...day.exercises, newItem],
-                      };
-                    }
-                    return day;
-                  })
-                );
-              }}
+              onAddExerciseToDaily={handleAddExerciseToTodayWorkout}
             />
           </ViewErrorBoundary>
         )}
