@@ -803,16 +803,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
       {/* System & Onboarding Actions */}
       <div className="space-y-2 pt-2">
-        {onOpenSupabaseAuth && (
-          <button
-            onClick={onOpenSupabaseAuth}
-            className="w-full py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 text-xs font-bold font-display flex items-center justify-center gap-2 transition-all shadow-sm cursor-pointer"
-          >
-            <Zap className="w-3.5 h-3.5 fill-emerald-400" />
-            <span>Supabase Cloud Auth (Google, Email, Phone OTP)</span>
-          </button>
-        )}
-
         <button
           onClick={onResetOnboarding}
           className="w-full py-2.5 rounded-xl border border-neutral-800 bg-neutral-950 text-neutral-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
@@ -837,7 +827,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             className="w-full py-2.5 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:text-red-300 text-xs font-bold font-display flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out / Switch Account</span>
+            <span>Reset Account & Clear Cache</span>
           </button>
         )}
       </div>

@@ -1,19 +1,17 @@
 import React from 'react';
 import { UserProfile } from '../type';
-import { Plus, Database, ShieldCheck } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 interface HeaderProps {
   userProfile: UserProfile;
   onOpenRecordJump: () => void;
   onOpenProfile: () => void;
-  onOpenSupabaseAuth?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   userProfile,
   onOpenRecordJump,
   onOpenProfile,
-  onOpenSupabaseAuth,
 }) => {
   return (
     <header className="sticky top-0 z-30 bg-black/90 border-b border-neutral-900 backdrop-blur-md px-4 py-3">
@@ -26,10 +24,6 @@ export const Header: React.FC<HeaderProps> = ({
           <div>
             <div className="flex items-center gap-1.5">
               <span className="font-display font-bold text-sm tracking-wider text-white uppercase">JUMPFORGE</span>
-              <span className="text-[9px] px-1.5 py-0.2 rounded border border-neutral-800 text-emerald-400 font-mono tracking-widest uppercase flex items-center gap-0.5">
-                <ShieldCheck className="w-2.5 h-2.5" />
-                SUPABASE
-              </span>
             </div>
             <p className="text-[11px] text-neutral-400 font-medium">
               {userProfile.name} • {userProfile.sport}
@@ -39,17 +33,6 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Action buttons */}
         <div className="flex items-center gap-2">
-          {onOpenSupabaseAuth && (
-            <button
-              onClick={onOpenSupabaseAuth}
-              className="flex items-center gap-1.5 bg-neutral-900 border border-neutral-800 hover:border-neutral-700 text-neutral-300 font-bold text-xs px-2.5 py-1.5 rounded-lg transition-all cursor-pointer shadow-sm"
-              title="Supabase Authentication (Google, Email, Phone)"
-            >
-              <Database className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="hidden sm:inline">Auth</span>
-            </button>
-          )}
-
           <button
             onClick={onOpenRecordJump}
             className="flex items-center gap-1.5 bg-white text-black hover:bg-neutral-200 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all shadow-sm active:scale-95 cursor-pointer"
