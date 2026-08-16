@@ -62,6 +62,7 @@ import { EditWorkoutModal } from './components/modals/EditWorkoutModal';
 import { CreatePostModal } from './components/modals/CreatePostModal';
 import { PrivacyTermsModal } from './components/modals/PrivacyTermsModal';
 import { ExerciseCatalogModal } from './components/modals/ExerciseCatalogModal';
+import { PaymentModal } from './components/modals/PaymentModal';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<any>(() => {
@@ -79,6 +80,12 @@ export default function App() {
     return {
       ...loaded,
       subscriptionStatus: loaded.subscriptionStatus || 'Free Tier',
+      sportsDrillDays: loaded.sportsDrillDays || ['Monday', 'Wednesday', 'Friday'],
+      customSportsGoals: loaded.customSportsGoals || [
+        'Penultimate Step Plant Velocity',
+        'Max Reach Rim & Spike Touch',
+        'Deceleration Landing Stability',
+      ],
     };
   });
   const [jumpRecords, setJumpRecords] = useState<JumpRecord[]>(loadJumpRecords);
@@ -105,6 +112,8 @@ export default function App() {
   const [isPrivacyTermsOpen, setIsPrivacyTermsOpen] = useState(false);
   const [isRedoingOnboarding, setIsRedoingOnboarding] = useState(false);
   const [isExerciseCatalogOpen, setIsExerciseCatalogOpen] = useState(false);
+  const [isPaywallOpen, setIsPaywallOpen] = useState(false);
+
 
   // Sync state changes with LocalStorage & Supabase
   useEffect(() => {
@@ -611,8 +620,10 @@ export default function App() {
               userProfile={userProfile}
               workouts={workouts}
               onSaveWorkout={handleSaveWorkout}
-              onUpgrade={() => setUserProfile({ ...userProfile, subscriptionStatus: 'Pro Athlete' })}
+              onUpgrade={() => setIsPaywallOpen(true)}
               onOpenExerciseCatalog={() => setCurrentTab('catalog')}
+              onUpdateUserProfile={setUserProfile}
+              onShareToCommunity={handleShareAchievementToCommunity}
             />
           </ViewErrorBoundary>
         )}
@@ -621,7 +632,7 @@ export default function App() {
           <ViewErrorBoundary viewName="Catalog">
             <CatalogView
               userProfile={userProfile}
-              onUpgrade={() => setUserProfile({ ...userProfile, subscriptionStatus: 'Pro Athlete' })}
+              onUpgrade={() => setIsPaywallOpen(true)}
               onAddExerciseToDaily={handleAddExerciseToTodayWorkout}
             />
           </ViewErrorBoundary>
@@ -654,6 +665,7 @@ export default function App() {
               onSaveHabitLog={handleUpdateHabitLog}
               onUpdateUserProfile={setUserProfile}
               onShareToCommunity={handleShareAchievementToCommunity}
+              onUpgrade={() => setIsPaywallOpen(true)}
             />
           </ViewErrorBoundary>
         )}
@@ -666,6 +678,8 @@ export default function App() {
               habitLogs={habitLogs}
               onOpenRecordJump={() => setIsRecordJumpOpen(true)}
               onUpdateProfile={setUserProfile}
+              onUpgrade={() => setIsPaywallOpen(true)}
+              onShareToCommunity={handleShareAchievementToCommunity}
             />
           </ViewErrorBoundary>
         )}
@@ -760,6 +774,23 @@ export default function App() {
         isOpen={isPrivacyTermsOpen}
         onClose={() => setIsPrivacyTermsOpen(false)}
       />
+
+      <PaymentModal
+        isOpen={isPaywallOpen}
+        onClose={() => setIsPaywallOpen(false)}
+        userProfile={userProfile}
+        billingPlan="yearly"
+        onPaymentSuccess={() => {
+          const updated = {
+            ...userProfile,
+            subscriptionStatus: 'Pro Athlete' as const,
+          };
+          setUserProfile(updated);
+          saveUserProfile(updated);
+          setIsPaywallOpen(false);
+        }}
+      />
     </div>
   );
 }
+

@@ -26,6 +26,7 @@ import {
   Eye,
   AtSign,
   Users,
+  RefreshCw,
 } from 'lucide-react';
 import { SupabaseModal } from '../modals/SupabaseModal';
 import { FindAthletesModal } from '../modals/FindAthletesModal';
@@ -44,6 +45,8 @@ interface CommunityViewProps {
   onDeletePost: (postId: string) => void;
   onToggleSavePost: (postId: string) => void;
   onClearAllPosts?: () => void;
+  onRefreshPosts?: () => void;
+  isRefreshing?: boolean;
 }
 
 export const CommunityView: React.FC<CommunityViewProps> = ({
@@ -57,6 +60,8 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
   onDeletePost,
   onToggleSavePost,
   onClearAllPosts,
+  onRefreshPosts,
+  isRefreshing = false,
 }) => {
   // Active sub-tab filter: 'all' | 'my' | 'saved'
   const [activeTab, setActiveTab] = useState<'all' | 'my' | 'saved'>('all');
@@ -241,6 +246,17 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {onRefreshPosts && (
+            <button
+              onClick={onRefreshPosts}
+              disabled={isRefreshing}
+              className="p-2 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-neutral-700 text-neutral-300 hover:text-white transition-all shadow-sm cursor-pointer disabled:opacity-50"
+              title="Refresh Community Posts"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-white' : ''}`} />
+            </button>
+          )}
+
           <button
             onClick={() => setIsFindAthletesOpen(true)}
             className="flex items-center gap-1.5 bg-neutral-900 border border-neutral-800 hover:border-neutral-700 text-neutral-300 font-bold text-xs px-2.5 py-2 rounded-xl transition-all shadow-sm cursor-pointer"
@@ -424,13 +440,16 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
                       <Plus className="w-4 h-4 stroke-[2.5]" />
                       <span>Create First Post</span>
                     </button>
-                    <button
-                      onClick={() => setIsSupabaseModalOpen(true)}
-                      className="inline-flex items-center gap-2 bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:bg-neutral-850 text-xs font-bold font-display px-4 py-2.5 rounded-xl transition-all cursor-pointer"
-                    >
-                      <Database className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Configure Supabase</span>
-                    </button>
+                    {onRefreshPosts && (
+                      <button
+                        onClick={onRefreshPosts}
+                        disabled={isRefreshing}
+                        className="inline-flex items-center gap-2 bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:bg-neutral-850 text-xs font-bold font-display px-4 py-2.5 rounded-xl transition-all cursor-pointer disabled:opacity-50"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+                        <span>Refresh Feed</span>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
