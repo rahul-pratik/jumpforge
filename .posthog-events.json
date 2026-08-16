@@ -1,0 +1,62 @@
+[
+  {
+    "event_name": "onboarding_completed",
+    "event_description": "User finishes the 3-step onboarding flow and forges their athlete profile.",
+    "file": "src/components/Onboarding.tsx"
+  },
+  {
+    "event_name": "jump_recorded",
+    "event_description": "User saves a new jump test session, optionally setting a personal best.",
+    "file": "src/App.tsx"
+  },
+  {
+    "event_name": "workout_completed",
+    "event_description": "User marks a workout as fully completed (or un-completes it).",
+    "file": "src/App.tsx"
+  },
+  {
+    "event_name": "exercise_added_to_workout",
+    "event_description": "User adds an exercise from the catalog to today's workout.",
+    "file": "src/App.tsx"
+  },
+  {
+    "event_name": "habit_log_saved",
+    "event_description": "User saves today's recovery habit log (sleep, nutrition, hydration).",
+    "file": "src/components/views/HabitsView.tsx"
+  },
+  {
+    "event_name": "community_post_created",
+    "event_description": "User publishes a new post to the community feed.",
+    "file": "src/components/modals/CreatePostModal.tsx"
+  },
+  {
+    "event_name": "achievement_shared",
+    "event_description": "User shares a personal achievement card directly to the community feed.",
+    "file": "src/App.tsx"
+  },
+  {
+    "event_name": "post_liked",
+    "event_description": "User likes or un-likes a community post.",
+    "file": "src/App.tsx"
+  },
+  {
+    "event_name": "paywall_viewed",
+    "event_description": "User lands on the PaywallView upgrade screen for a premium feature.",
+    "file": "src/components/views/PaywallView.tsx"
+  },
+  {
+    "event_name": "upgrade_initiated",
+    "event_description": "User taps the Razorpay upgrade button on the paywall, selecting a billing plan.",
+    "file": "src/components/views/PaywallView.tsx"
+  },
+  {
+    "event_name": "payment_completed",
+    "event_description": "User's Razorpay payment is confirmed and Pro Athlete access is granted.",
+    "file": "src/components/modals/PaymentModal.tsx"
+  },
+  {
+    "event_name": "tab_navigated",
+    "event_description": "User navigates to a different main tab (home, schedule, habits, etc.).",
+    "file": "src/App.tsx"
+  }
+]
