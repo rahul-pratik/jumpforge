@@ -5,15 +5,15 @@
  */
 import posthog from 'posthog-js';
 
-const key = (import.meta as any).env?.VITE_POSTHOG_KEY as string | undefined;
-const host = (import.meta as any).env?.VITE_POSTHOG_HOST as string | undefined;
+const key: string | undefined = import.meta.env.VITE_POSTHOG_KEY;
+const host: string | undefined = import.meta.env.VITE_POSTHOG_HOST;
 
 if (key && host) {
   posthog.init(key, {
     api_host: host,
     defaults: '2026-05-30',
   });
-} else if ((import.meta as any).env?.DEV) {
+} else if (import.meta.env.DEV) {
   // eslint-disable-next-line no-console
   console.error(
     new Error(

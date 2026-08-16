@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 node_modules/
 build/
 dist/
@@ -5,4 +6,13 @@ coverage/
 .DS_Store
 *.log
 .env*
+=======
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+>>>>>>> 969b0ff3e91c0a348b4fc328fd460f8a640615e1
 !.env.example

@@ -3,7 +3,6 @@ import { UserProfile, ExperienceLevel, JumpMetricType, JumpRecord } from '../typ
 import { METRIC_LABELS } from '../data/initialData';
 import { calculateBMI } from '../utils/storage';
 import { Check, ArrowRight, ArrowLeft, Activity, ShieldCheck } from 'lucide-react';
-import posthog from '../lib/posthog';
 
 interface OnboardingProps {
   initialProfile: UserProfile;
@@ -70,7 +69,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
       bmi: calculatedBmi,
       unitSystem,
       selectedMetrics,
-      subscriptionStatus: initialProfile.subscriptionStatus || 'Free Tier',
+      subscriptionStatus: 'Pro Athlete',
       isOnboarded: true,
       createdAt: new Date().toISOString().split('T')[0],
     };
@@ -121,13 +120,6 @@ export const Onboarding: React.FC<OnboardingProps> = ({
       });
     }
 
-    posthog.capture('onboarding_completed', {
-      sport: finalProfile.sport,
-      experience_level: finalProfile.experienceLevel,
-      unit_system: unitSystem,
-      metrics_count: selectedMetrics.length,
-      baseline_records_count: newRecords.length,
-    });
     onComplete(finalProfile, newRecords);
   };
 
