@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Workout, HabitLog, CommunityPost } from '../../type';
 import { Moon, Utensils, Check, Calendar as CalendarIcon, Droplets, Flame, Clock, Plus, ChevronRight, Share2 } from 'lucide-react';
 import { ShareLogModal } from '../modals/ShareLogModal';
+import posthog from '../../lib/posthog';
 
 interface HabitsViewProps {
   upcomingWorkouts: Workout[];
@@ -46,6 +47,12 @@ export const HabitsView: React.FC<HabitsViewProps> = ({
       nutritionTargetMet: calories >= 2600 && protein >= 160,
     };
     onUpdateHabitLog(updated);
+    posthog.capture('habit_log_saved', {
+      sleep_hours: Number(sleepHours),
+      sleep_quality: sleepQuality,
+      sleep_target_met: sleepHours >= 7.5,
+      nutrition_target_met: calories >= 2600 && protein >= 160,
+    });
   };
 
   // Helper to compute streak for a specific predicate function across logs sorted by date

@@ -57,6 +57,7 @@ import { CreatePostModal } from './components/modals/CreatePostModal';
 import { PrivacyTermsModal } from './components/modals/PrivacyTermsModal';
 import { ExerciseCatalogModal } from './components/modals/ExerciseCatalogModal';
 import { signOutSupabaseUser } from './lib/supabase';
+import posthog from './lib/posthog';
 
 export default function App() {
   const [userProfile, setUserProfile] = useState<UserProfile>(loadUserProfile);
@@ -87,6 +88,7 @@ export default function App() {
 
   useEffect(() => {
     trackFeatureUsageInSupabase(`view_tab_${currentTab}`, { timestamp: new Date().toISOString() });
+    posthog.capture('tab_navigated', { tab: currentTab });
   }, [currentTab]);
 
   useEffect(() => {
@@ -184,6 +186,10 @@ export default function App() {
     const recordToAdd = { ...newRecord, isPersonalBest: isNewPR };
     setJumpRecords((prev) => [recordToAdd, ...prev]);
     syncJumpRecordToSupabase(recordToAdd);
+    posthog.capture('jump_recorded', {
+      metric_type: newRecord.metricType,
+      is_personal_best: isNewPR,
+    });
   };
 
   // Edit or Add Workout Handler
@@ -215,6 +221,7 @@ export default function App() {
 
   // Toggle Workout Completion directly
   const handleToggleWorkoutCompletion = (workoutId: string) => {
+    const workout = workouts.find((w) => w.id === workoutId);
     setWorkouts((prev) =>
       prev.map((w) =>
         w.id === workoutId
@@ -226,6 +233,12 @@ export default function App() {
           : w
       )
     );
+    if (workout) {
+      posthog.capture('workout_completed', {
+        workout_category: workout.category,
+        completed: !workout.completed,
+      });
+    }
   };
 
   // Update Daily Workout Notes from Home Screen
@@ -243,6 +256,10 @@ export default function App() {
       exercises: [...todayWorkout.exercises, exerciseItem],
     };
     handleSaveWorkout(updatedWorkout);
+    posthog.capture('exercise_added_to_workout', {
+      exercise_name: exerciseItem.name,
+      sets: exerciseItem.sets,
+    });
   };
 
   // Add Warmup Step from Catalog to Today's Workout
@@ -275,6 +292,10 @@ export default function App() {
 
   // Share Achievement to Community Feed
   const handleShareAchievementToCommunity = (postData: Partial<CommunityPost>) => {
+    posthog.capture('achievement_shared', {
+      metric_tag: postData.metricTag ?? null,
+      has_image: Boolean(postData.imageUrl),
+    });
     const postContent = postData.content || '🏆 Shared my Jump-Forge vertical jump achievement card!';
     const detectedMentions = extractMentions(postContent);
 
@@ -303,6 +324,8 @@ export default function App() {
 
   // Toggle Like on Community Post
   const handleToggleLike = (postId: string) => {
+    const post = posts.find((p) => p.id === postId);
+    const willLike = post ? !post.likedByMe : true;
     setPosts((prev) =>
       prev.map((p) => {
         if (p.id !== postId) return p;
@@ -311,6 +334,9 @@ export default function App() {
         return { ...p, likedByMe, likesCount };
       })
     );
+    if (willLike) {
+      posthog.capture('post_liked', {});
+    }
   };
 
   // Add Comment on Community Post with @username mention detection
@@ -403,6 +429,7 @@ export default function App() {
 
   const handleLogout = async () => {
     await signOutSupabaseUser();
+    posthog.reset();
     setUserProfile(defaultUserProfile);
     localStorage.setItem('jumpforge_user_profile', JSON.stringify(defaultUserProfile));
     setCurrentTab('home');

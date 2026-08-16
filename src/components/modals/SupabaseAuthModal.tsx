@@ -26,6 +26,7 @@ import {
   getSupabaseUser,
   isSupabaseConfigured,
 } from '../../lib/supabase';
+import posthog from '../../lib/posthog';
 
 interface SupabaseAuthModalProps {
   isOpen: boolean;
@@ -66,6 +67,7 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
         const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
           if (session?.user) {
             setCurrentUser(session.user);
+            posthog.identify(session.user.id, { email: session.user.email });
             if (onAuthSuccess) onAuthSuccess(session.user);
           } else {
             setCurrentUser(null);

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { UserProfile } from '../../type';
+import posthog from '../../lib/posthog';
 import {
   X,
   ShieldCheck,
@@ -60,6 +61,17 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       }
     }
   }, [isOpen, billingPlan, userProfile]);
+
+  // Capture payment_completed event when payment succeeds
+  useEffect(() => {
+    if (paymentStatus === 'success' && txnId) {
+      posthog.capture('payment_completed', {
+        billing_plan: selectedPlan,
+        amount_inr: selectedPlan === 'monthly' ? 799 : 7999,
+        plan_price_usd: selectedPlan === 'monthly' ? 9.99 : 99.99,
+      });
+    }
+  }, [paymentStatus, txnId]);
 
   // Handle body scroll locking safely
   useEffect(() => {

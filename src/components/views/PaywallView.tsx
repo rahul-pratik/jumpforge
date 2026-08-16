@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { UserProfile } from '../../type';
 import { Crown, Check, Sparkles, Lock, ArrowRight, ShieldCheck, ChevronDown, ChevronUp } from 'lucide-react';
 import { RazorpayModal } from '../modals/RazorpayModal';
+import posthog from '../../lib/posthog';
 
 interface PaywallViewProps {
   userProfile?: UserProfile;
@@ -23,6 +24,10 @@ export const PaywallView: React.FC<PaywallViewProps> = ({
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('yearly');
   const [showComparison, setShowComparison] = useState(false);
   const [isRazorpayOpen, setIsRazorpayOpen] = useState(false);
+
+  useEffect(() => {
+    posthog.capture('paywall_viewed', { feature_name: featureName });
+  }, [featureName]);
 
   const handlePaymentCompleted = () => {
     if (onUpgrade) {
@@ -198,7 +203,13 @@ export const PaywallView: React.FC<PaywallViewProps> = ({
 
         {/* Upgrade Action Button */}
         <button
-          onClick={() => setIsRazorpayOpen(true)}
+          onClick={() => {
+            posthog.capture('upgrade_initiated', {
+              billing_cycle: billingCycle,
+              plan_price_usd: billingCycle === 'monthly' ? 9.99 : 99.99,
+            });
+            setIsRazorpayOpen(true);
+          }}
           className="w-full py-3.5 bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold font-display rounded-2xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-xl transition-all cursor-pointer"
         >
           <Sparkles className="w-4 h-4 fill-white" />

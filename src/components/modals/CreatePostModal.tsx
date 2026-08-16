@@ -3,6 +3,7 @@ import { CommunityPost, UserProfile, JumpRecord } from '../../type';
 import { METRIC_LABELS } from '../../data/initialData';
 import { extractMentions } from '../../utils/mentions';
 import { X, Image as ImageIcon, Send, Tag, Camera, Trash2, Eye, EyeOff } from 'lucide-react';
+import posthog from '../../lib/posthog';
 
 interface CreatePostModalProps {
   isOpen: boolean;
@@ -69,6 +70,12 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
       mentions: detectedMentions.length > 0 ? detectedMentions : undefined,
     };
 
+    posthog.capture('community_post_created', {
+      has_metric_tag: Boolean(selectedTag),
+      has_image: Boolean(imageUrl),
+      content_length: content.trim().length,
+      mention_count: detectedMentions.length,
+    });
     onSavePost(newPost);
     setContent('');
     setSelectedTag('');
