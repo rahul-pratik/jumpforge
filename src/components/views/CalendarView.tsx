@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Workout, JumpRecord, UserProfile, HabitLog, CommunityPost, WeeklyScheduleDay, DayOfWeek } from '../../type';
+import { Workout, JumpRecord, UserProfile, HabitLog, CommunityPost, WeeklyScheduleDay, DayOfWeek, isPremiumUser } from '../../type';
 import { defaultWeeklySchedule } from '../../data/initialData';
-import { ChevronLeft, ChevronRight, CheckCircle2, Trophy, XCircle, Plus, Calendar as CalendarIcon, Clock, Moon, Utensils, Sparkles, Shield, Lock, Save, Edit2, Share2, Check, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CheckCircle2, Trophy, XCircle, Plus, Calendar as CalendarIcon, Clock, Moon, Utensils, Sparkles, Shield, Lock, Save, Edit2, Share2, Check, Search, X, Target, Zap } from 'lucide-react';
 import { ShareLogModal } from '../modals/ShareLogModal';
 
 interface CalendarViewProps {
@@ -16,6 +16,7 @@ interface CalendarViewProps {
   onSaveHabitLog?: (log: HabitLog) => void;
   onUpdateUserProfile?: (profile: UserProfile) => void;
   onShareToCommunity?: (postData: Partial<CommunityPost>) => void;
+  onUpgrade?: () => void;
 }
 
 export const CalendarView: React.FC<CalendarViewProps> = ({
@@ -29,12 +30,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   onSaveHabitLog,
   onUpdateUserProfile,
   onShareToCommunity,
+  onUpgrade,
 }) => {
+  const isPremium = isPremiumUser(userProfile);
   const [currentMonthDate, setCurrentMonthDate] = useState<Date>(new Date());
   const [selectedDayStr, setSelectedDayStr] = useState<string>(
     new Date().toISOString().split('T')[0]
   );
   const [searchQuery, setSearchQuery] = useState('');
+  const [shareSuccessMsg, setShareSuccessMsg] = useState<string | null>(null);
 
   // Local state for food accessible inputs
   const [foodInput, setFoodInput] = useState('');
@@ -47,7 +51,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   // Edit states for Sleep & Nutrition
   const [isEditingSleepNutrition, setIsEditingSleepNutrition] = useState(false);
 
-  // Share Modal state
+  const sportsDrillDays = userProfile.sportsDrillDays || ['Monday', 'Wednesday', 'Friday'];
+  const customGoals = userProfile.customSportsGoals || [
+    'Penultimate Step Plant Velocity',
+    'Max Reach Rim & Spike Touch',
+    'Deceleration Landing Stability',
+  ];
+
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [shareModalText, setShareModalText] = useState('');
 
@@ -189,8 +199,75 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
   const todayStr = new Date().toISOString().split('T')[0];
 
+  const handleShareDaySportsGoalsAndDrills = () => {
+    if (onShareToCommunity && userProfile) {
+      const selectedDateObj = new Date(selectedDayStr + 'T00:00:00');
+      const dayOfWeekNames: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const dayName = dayOfWeekNames[selectedDateObj.getDay()];
+      const isDrillDay = sportsDrillDays.includes(dayName);
+
+      onShareToCommunity({
+        authorName: userProfile.name,
+        authorSport: userProfile.sport,
+        authorAvatarUrl: userProfile.avatarUrl,
+        showPfpInCommunity: userProfile.showPfpInCommunity !== false,
+        metricTag: 'Calendar Sports Drills',
+        content: `🎯 CALENDAR LOG FOR ${dayName.toUpperCase()} (${selectedDayStr}):
+• Sport: ${userProfile.sport}
+• Dedicated Drill Day: ${isDrillDay ? 'YES ⚡' : 'General Training'}
+• Active Goals Tracked:
+${customGoals.map((g) => `  ✓ ${g}`).join('\n')}
+
+Staying consistent and tracking every session in JumpForge Pro! 🔥`,
+      });
+
+      setShareSuccessMsg(`Shared ${dayName}'s sports training & goals to Community!`);
+      setTimeout(() => setShareSuccessMsg(null), 3000);
+    }
+  };
+
   return (
     <div className="space-y-4 pb-20 pt-2 px-4 max-w-md mx-auto">
+      {/* Toast Notification */}
+      {shareSuccessMsg && (
+        <div className="bg-emerald-950 border border-emerald-700 text-emerald-300 p-3 rounded-xl text-xs flex items-center gap-2 animate-fadeIn shadow-lg">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{shareSuccessMsg}</span>
+        </div>
+      )}
+
+      {/* Free Tier Gating Banner */}
+      {!isPremium && (
+        <div className="bg-gradient-to-r from-neutral-900 via-neutral-950 to-neutral-900 border border-neutral-800 rounded-2xl p-4 shadow-xl space-y-3 relative overflow-hidden">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-xl bg-white text-black flex items-center justify-center font-bold shrink-0">
+              <Lock className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-xs font-bold font-display uppercase tracking-wider text-white">
+                  Calendar Gated (Free Tier)
+                </h3>
+                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-neutral-800 text-neutral-300">
+                  Preview Mode
+                </span>
+              </div>
+              <p className="text-[11px] text-neutral-400 mt-1 leading-relaxed">
+                Upgrade to Pro Athlete to log unlimited custom jump sessions, unlock full month drill retrospectives, and sync with AI recovery coach.
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={onUpgrade}
+            className="w-full py-2.5 bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold font-display rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5 fill-white" />
+            <span>Unlock Pro Athlete (₹799 / mo)</span>
+          </button>
+        </div>
+      )}
+
       {/* Title & Month Navigation */}
       <div className="flex items-center justify-between">
         <div>
@@ -218,6 +295,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           </button>
         </div>
       </div>
+
 
       {/* SEARCH BAR FOR WORKOUTS */}
       <div className="relative">
@@ -326,6 +404,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             const isSelected = selectedDayStr === dateStr;
             const isToday = todayStr === dateStr;
 
+            const dayDateObj = new Date(dateStr + 'T00:00:00');
+            const dayOfWeekNames: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            const cellDayName = dayOfWeekNames[dayDateObj.getDay()];
+            const isDrillDay = sportsDrillDays.includes(cellDayName);
+
             const isPast = new Date(dateStr) < new Date(todayStr);
             const isWorkoutCompleted = workout && workout.completed;
             const isWorkoutMissed = workout && !workout.completed && isPast;
@@ -343,9 +426,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     : 'bg-black text-neutral-300 border-neutral-900 hover:border-neutral-800'
                 }`}
               >
-                <span className={`text-xs font-mono ${isSelected ? 'text-black font-extrabold' : ''}`}>
-                  {day}
-                </span>
+                <div className="flex items-center gap-0.5">
+                  <span className={`text-xs font-mono ${isSelected ? 'text-black font-extrabold' : ''}`}>
+                    {day}
+                  </span>
+                  {isDrillDay && (
+                    <span className="text-[8px]" title="Sports Drill Day">⚡</span>
+                  )}
+                </div>
 
                 {/* Day status indicators */}
                 <div className="flex items-center justify-center gap-1 my-0.5">
@@ -390,8 +478,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             <span>Workout Done</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <div className="w-2 h-2 rounded-full bg-neutral-700" />
-            <span>Missed</span>
+            <span>⚡ Drill Day</span>
           </div>
         </div>
       </div>
@@ -411,14 +498,66 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               })}
             </h2>
           </div>
-          <button
-            onClick={() => onOpenRecordJumpForDate(selectedDayStr)}
-            className="flex items-center gap-1 text-xs bg-white text-black font-semibold px-2.5 py-1.5 rounded-lg hover:bg-neutral-200 transition-colors"
-          >
-            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>Log Jump</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={handleShareDaySportsGoalsAndDrills}
+              title="Share day goals & drills to Community"
+              className="flex items-center gap-1 text-xs bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white font-semibold px-2 py-1.5 rounded-lg transition-colors cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Share</span>
+            </button>
+            <button
+              onClick={() => onOpenRecordJumpForDate(selectedDayStr)}
+              className="flex items-center gap-1 text-xs bg-white text-black font-semibold px-2.5 py-1.5 rounded-lg hover:bg-neutral-200 transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>Log Jump</span>
+            </button>
+          </div>
         </div>
+
+        {/* SPORTS GOALS & DRILL FOCUS CARD FOR SELECTED DAY */}
+        {(() => {
+          const selectedDateObj = new Date(selectedDayStr + 'T00:00:00');
+          const dayOfWeekNames: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+          const dayName = dayOfWeekNames[selectedDateObj.getDay()];
+          const isSelectedDrillDay = sportsDrillDays.includes(dayName);
+
+          return (
+            <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Target className="w-4 h-4 text-amber-400" />
+                  <div>
+                    <span className="text-xs font-bold text-white font-display block">
+                      {userProfile.sport} Sports Drills & Goals Focus
+                    </span>
+                    <span className="text-[10px] font-mono text-neutral-400">
+                      {isSelectedDrillDay ? '⚡ Dedicated Drill Day' : 'General Training Day'}
+                    </span>
+                  </div>
+                </div>
+                <span className={`text-[9px] font-mono px-2 py-0.5 rounded font-bold uppercase ${
+                  isSelectedDrillDay ? 'bg-amber-400 text-black' : 'bg-neutral-800 text-neutral-400'
+                }`}>
+                  {isSelectedDrillDay ? 'DRILL DAY' : 'REGULAR'}
+                </span>
+              </div>
+
+              <div className="space-y-1 pt-1 border-t border-neutral-850">
+                <span className="text-[9px] font-mono text-neutral-400 uppercase block">Active Goals for {userProfile.sport}:</span>
+                {customGoals.map((goal, idx) => (
+                  <div key={idx} className="flex items-center gap-1.5 text-xs text-neutral-300">
+                    <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
+                    <span>{goal}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
 
         {/* Workout for selected day */}
         <div className="space-y-2">

@@ -4,15 +4,15 @@ import {
   Mail,
   ShieldCheck,
   Sparkles,
-  ArrowRight,
   CheckCircle2,
   AlertCircle,
-  Database,
   Lock,
   Flame,
   BarChart3,
   Dumbbell,
-  Clock,
+  UserPlus,
+  LogIn,
+  ArrowLeft,
 } from 'lucide-react';
 import {
   getSupabase,
@@ -20,27 +20,22 @@ import {
   signUpWithEmail,
   signInWithEmailPassword,
   getSupabaseUser,
-  isSupabaseConfigured,
 } from '../lib/supabase';
 
 interface AuthScreenProps {
   onAuthenticated: (user: any) => void;
-  onContinueAsGuest: () => void;
+  onBackToWelcome?: () => void;
 }
 
-export const AuthScreen: React.FC<AuthScreenProps> = ({
-  onAuthenticated,
-  onContinueAsGuest,
-}) => {
+export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated, onBackToWelcome }) => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
-  
-  // Secondary Email Mode
-  const [showEmailForm, setShowEmailForm] = useState(false);
+
+  // Email Auth State
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isSignUp, setIsSignUp] = useState(false);
 
   // Check for active session on load
   useEffect(() => {
@@ -77,7 +72,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     if (res.error) {
       setErrorMsg(res.error);
     } else if (res.url) {
-      // Try opening popup or redirecting
       const popup = window.open(res.url, '_blank', 'width=500,height=600');
       if (!popup || popup.closed) {
         window.location.href = res.url;
@@ -92,14 +86,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   // Email Sign In / Sign Up
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) return;
+    if (!email.trim() || !password.trim()) {
+      setErrorMsg('Please provide both email address and password.');
+      return;
+    }
 
     setLoading(true);
     setErrorMsg(null);
     setInfoMsg(null);
 
-    if (isSignUp) {
-      const res = await signUpWithEmail(email, password);
+    if (authMode === 'signup') {
+      const res = await signUpWithEmail(email.trim(), password);
       setLoading(false);
       if (res.error) {
         setErrorMsg(res.error);
@@ -110,7 +107,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         }
       }
     } else {
-      const res = await signInWithEmailPassword(email, password);
+      const res = await signInWithEmailPassword(email.trim(), password);
       setLoading(false);
       if (res.error) {
         setErrorMsg(res.error);
@@ -126,8 +123,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
 
       {/* Top Header */}
-      <header className="max-w-md w-full mx-auto flex items-center justify-between pt-2 pb-6 relative z-10">
+      <header className="max-w-md w-full mx-auto flex items-center justify-between pt-2 pb-4 relative z-10">
         <div className="flex items-center gap-2.5">
+          {onBackToWelcome && (
+            <button
+              type="button"
+              onClick={onBackToWelcome}
+              className="p-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white transition-colors cursor-pointer mr-0.5"
+              title="Back to Welcome Screen"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+          )}
           <div className="w-9 h-9 rounded-xl bg-white text-black font-black flex items-center justify-center text-xs tracking-tighter font-display shadow-lg">
             JF
           </div>
@@ -148,32 +155,23 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       </header>
 
       {/* Main Content Area */}
-      <main className="max-w-md w-full mx-auto my-auto space-y-6 relative z-10 py-4">
+      <main className="max-w-md w-full mx-auto my-auto space-y-5 relative z-10 py-2">
         {/* Hero Title */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-neutral-900 border border-neutral-800 text-xs font-mono text-neutral-300">
+        <div className="text-center space-y-1.5">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-900 border border-neutral-800 text-[11px] font-mono text-neutral-300">
             <Sparkles className="w-3.5 h-3.5 text-white" />
             <span>Welcome to JumpForge Free</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black font-display tracking-tight text-white uppercase">
-            Track Vertical Jump & Athletic Power
+          <h2 className="text-2xl font-black font-display tracking-tight text-white uppercase">
+            Sign In to Continue
           </h2>
           <p className="text-xs text-neutral-400 leading-relaxed max-w-xs mx-auto">
-            Log jump heights, explosive workouts, daily habits, and community PRs with zero subscription required.
+            Log in with your Google or Email account to access the free jump tracking & athletic training suite.
           </p>
         </div>
 
-        {/* Primary Auth Card: Gmail / Google Focus */}
-        <div className="bg-neutral-950 border border-neutral-850 rounded-2xl p-6 space-y-5 shadow-2xl relative">
-          <div className="space-y-1 text-center">
-            <h3 className="text-sm font-bold font-display uppercase tracking-wider text-white">
-              Sign In to Your Account
-            </h3>
-            <p className="text-xs text-neutral-400">
-              Sync your training history and logs securely with Google
-            </p>
-          </div>
-
+        {/* Primary Auth Card */}
+        <div className="bg-neutral-950 border border-neutral-850 rounded-2xl p-5 sm:p-6 space-y-4.5 shadow-2xl relative">
           {/* Prominent Google / Gmail Sign In Button */}
           <button
             type="button"
@@ -199,113 +197,141 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
               />
             </svg>
-            <span>{loading ? 'Connecting Google...' : 'Continue with Gmail / Google Account'}</span>
+            <span>{loading ? 'Connecting...' : 'Continue with Google'}</span>
           </button>
+
+          {/* Divider */}
+          <div className="relative flex items-center justify-center">
+            <div className="border-t border-neutral-850 w-full" />
+            <span className="bg-neutral-950 px-3 text-[10px] font-mono uppercase text-neutral-500 tracking-wider">
+              Or with Email
+            </span>
+            <div className="border-t border-neutral-850 w-full" />
+          </div>
+
+          {/* Email Mode Switcher (Sign In vs Sign Up) */}
+          <div className="grid grid-cols-2 bg-neutral-900 border border-neutral-800 p-1 rounded-xl text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('signin');
+                setErrorMsg(null);
+              }}
+              className={`py-2 rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                authMode === 'signin'
+                  ? 'bg-white text-black font-bold shadow-sm'
+                  : 'text-neutral-400 hover:text-white'
+              }`}
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Sign In</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('signup');
+                setErrorMsg(null);
+              }}
+              className={`py-2 rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                authMode === 'signup'
+                  ? 'bg-white text-black font-bold shadow-sm'
+                  : 'text-neutral-400 hover:text-white'
+              }`}
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Create Account</span>
+            </button>
+          </div>
+
+          {/* Email Authentication Form */}
+          <form onSubmit={handleEmailAuth} className="space-y-3 pt-1">
+            <div className="space-y-1">
+              <label className="text-[10px] font-mono uppercase text-neutral-400">
+                Email Address
+              </label>
+              <div className="relative">
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="athlete@domain.com"
+                  required
+                  className="w-full bg-neutral-900 border border-neutral-800 focus:border-white text-white text-xs p-3 rounded-xl outline-none font-mono transition-colors"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[10px] font-mono uppercase text-neutral-400">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  required
+                  className="w-full bg-neutral-900 border border-neutral-800 focus:border-white text-white text-xs p-3 rounded-xl outline-none font-mono transition-colors"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-neutral-800 hover:bg-neutral-700 active:scale-[0.98] text-white font-bold text-xs py-3 px-4 rounded-xl transition-all cursor-pointer shadow-md flex items-center justify-center gap-2"
+            >
+              {loading ? (
+                <span>Processing...</span>
+              ) : authMode === 'signup' ? (
+                <>
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>Create Free Account</span>
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Sign In with Email</span>
+                </>
+              )}
+            </button>
+          </form>
 
           {/* Feedback Messages */}
           {errorMsg && (
-            <div className="bg-red-950/80 border border-red-800/80 p-3 rounded-xl text-red-300 text-xs flex items-start gap-2">
+            <div className="bg-red-950/80 border border-red-800/80 p-3 rounded-xl text-red-300 text-xs flex items-start gap-2 animate-fadeIn">
               <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {infoMsg && (
-            <div className="bg-emerald-950/80 border border-emerald-800/80 p-3 rounded-xl text-emerald-300 text-xs flex items-start gap-2">
+            <div className="bg-emerald-950/80 border border-emerald-800/80 p-3 rounded-xl text-emerald-300 text-xs flex items-start gap-2 animate-fadeIn">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
               <span>{infoMsg}</span>
             </div>
           )}
-
-          {/* Secondary Email Option Accordion */}
-          <div className="pt-2 border-t border-neutral-850">
-            {!showEmailForm ? (
-              <button
-                type="button"
-                onClick={() => setShowEmailForm(true)}
-                className="w-full text-center text-xs text-neutral-400 hover:text-white py-1 flex items-center justify-center gap-1.5 transition-colors cursor-pointer font-mono"
-              >
-                <Mail className="w-3.5 h-3.5" />
-                <span>Or sign in with Email & Password</span>
-              </button>
-            ) : (
-              <form onSubmit={handleEmailAuth} className="space-y-3 pt-1">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-mono uppercase text-neutral-400">Email Address</label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="athlete@domain.com"
-                    required
-                    className="w-full bg-neutral-900 border border-neutral-800 focus:border-white text-white text-xs p-2.5 rounded-xl outline-none font-mono"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[10px] font-mono uppercase text-neutral-400">Password</label>
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••••••"
-                    required
-                    className="w-full bg-neutral-900 border border-neutral-800 focus:border-white text-white text-xs p-2.5 rounded-xl outline-none font-mono"
-                  />
-                </div>
-
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setIsSignUp(!isSignUp)}
-                    className="text-[11px] text-neutral-400 hover:text-white transition-colors cursor-pointer"
-                  >
-                    {isSignUp ? 'Already have an account? Sign In' : "Don't have an account? Sign Up"}
-                  </button>
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="bg-neutral-800 hover:bg-neutral-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-all cursor-pointer"
-                  >
-                    {isSignUp ? 'Sign Up' : 'Sign In'}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-
-          {/* Continue as Free Guest Option */}
-          <div className="pt-2 border-t border-neutral-850 text-center">
-            <button
-              type="button"
-              onClick={onContinueAsGuest}
-              className="w-full py-2.5 bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 text-neutral-300 hover:text-white text-xs font-bold font-display rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2"
-            >
-              <span>Explore Free App as Guest</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
         </div>
 
         {/* Free Plan Feature Highlights Grid */}
-        <div className="grid grid-cols-3 gap-2 text-center pt-2">
-          <div className="bg-neutral-950 border border-neutral-850 p-3 rounded-xl space-y-1">
-            <BarChart3 className="w-4 h-4 text-emerald-400 mx-auto" />
-            <h4 className="text-[11px] font-bold text-white">Full Free App</h4>
-            <p className="text-[9px] text-neutral-400">All tools unlocked</p>
+        <div className="grid grid-cols-3 gap-2 text-center pt-1">
+          <div className="bg-neutral-950 border border-neutral-850 p-2.5 rounded-xl space-y-0.5">
+            <BarChart3 className="w-3.5 h-3.5 text-emerald-400 mx-auto" />
+            <h4 className="text-[10px] font-bold text-white">Free Version</h4>
+            <p className="text-[8px] text-neutral-400">All tools unlocked</p>
           </div>
 
-          <div className="bg-neutral-950 border border-neutral-850 p-3 rounded-xl space-y-1">
-            <Flame className="w-4 h-4 text-emerald-400 mx-auto" />
-            <h4 className="text-[11px] font-bold text-white">Cloud Sync</h4>
-            <p className="text-[9px] text-neutral-400">Supabase backed</p>
+          <div className="bg-neutral-950 border border-neutral-850 p-2.5 rounded-xl space-y-0.5">
+            <Flame className="w-3.5 h-3.5 text-emerald-400 mx-auto" />
+            <h4 className="text-[10px] font-bold text-white">Community Sync</h4>
+            <p className="text-[8px] text-neutral-400">Live athlete posts</p>
           </div>
 
-          <div className="bg-neutral-950 border border-neutral-850 p-3 rounded-xl space-y-1">
-            <Dumbbell className="w-4 h-4 text-emerald-400 mx-auto" />
-            <h4 className="text-[11px] font-bold text-white">Jump Tracking</h4>
-            <p className="text-[9px] text-neutral-400">PRs & Workouts</p>
+          <div className="bg-neutral-950 border border-neutral-850 p-2.5 rounded-xl space-y-0.5">
+            <Dumbbell className="w-3.5 h-3.5 text-emerald-400 mx-auto" />
+            <h4 className="text-[10px] font-bold text-white">Jump Tracking</h4>
+            <p className="text-[8px] text-neutral-400">PRs & Workouts</p>
           </div>
         </div>
       </main>

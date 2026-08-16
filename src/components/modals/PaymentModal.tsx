@@ -49,6 +49,15 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   const [errorMessage, setErrorMessage] = useState('');
   const [txnId, setTxnId] = useState('');
 
+  const [customKeyId, setCustomKeyId] = useState<string>(() => {
+    return (
+      (import.meta as any).env?.VITE_RAZORPAY_KEY_ID ||
+      localStorage.getItem('jumpforge_razorpay_key_id') ||
+      'rzp_test_jumpforge_2026'
+    );
+  });
+  const [showKeyConfig, setShowKeyConfig] = useState(false);
+
   // Re-sync plan and user details when modal opens
   useEffect(() => {
     if (isOpen) {
@@ -60,6 +69,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       }
     }
   }, [isOpen, billingPlan, userProfile]);
+
+  const handleSaveKey = (newKey: string) => {
+    setCustomKeyId(newKey.trim());
+    localStorage.setItem('jumpforge_razorpay_key_id', newKey.trim());
+  };
 
   // Handle body scroll locking safely
   useEffect(() => {
@@ -113,8 +127,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     // Try Razorpay SDK if available and not blocked in iframe sandbox
     if (typeof window !== 'undefined' && window.Razorpay) {
       try {
+        const activeKey = customKeyId || 'rzp_test_jumpforge_2026';
         const options = {
-          key: 'rzp_test_jumpforge_2026',
+          key: activeKey,
           amount: amountINR * 100, // in paise
           currency: 'INR',
           name: 'JumpForge Pro Athlete',
@@ -542,6 +557,38 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               <Lock className="w-3.5 h-3.5" />
               <span>Pay ₹{amountINR.toLocaleString('en-IN')} via Razorpay</span>
             </button>
+
+            {/* Optional Razorpay Key Configuration */}
+            <div className="border-t border-neutral-850 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowKeyConfig(!showKeyConfig)}
+                className="text-[10px] font-mono text-neutral-400 hover:text-neutral-200 flex items-center justify-between w-full cursor-pointer py-1"
+              >
+                <span>Razorpay Gateway Configuration</span>
+                <span className="text-blue-400">{showKeyConfig ? 'Hide' : 'Configure Key'}</span>
+              </button>
+
+              {showKeyConfig && (
+                <div className="mt-2 p-2.5 bg-black/90 rounded-lg border border-neutral-800 space-y-2 text-xs">
+                  <div>
+                    <label className="text-[10px] font-mono text-neutral-400 block mb-1">
+                      Razorpay Key ID (rzp_live_... or rzp_test_...)
+                    </label>
+                    <input
+                      type="text"
+                      value={customKeyId}
+                      onChange={(e) => handleSaveKey(e.target.value)}
+                      placeholder="rzp_test_..."
+                      className="w-full bg-neutral-900 border border-neutral-700 rounded p-1.5 text-xs text-white font-mono"
+                    />
+                  </div>
+                  <p className="text-[9px] text-neutral-400 leading-tight">
+                    Key is saved locally or automatically read from <code className="text-neutral-300">VITE_RAZORPAY_KEY_ID</code> in .env.
+                  </p>
+                </div>
+              )}
+            </div>
 
             <p className="text-[9px] text-neutral-500 text-center font-mono">
               Secured by Razorpay Payment Gateway • 256-bit SSL Encryption

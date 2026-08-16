@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { WeeklyScheduleDay, ExerciseItem, DayOfWeek, UserProfile, Workout, isPremiumUser } from '../../type';
+import { WeeklyScheduleDay, ExerciseItem, DayOfWeek, UserProfile, Workout, isPremiumUser, CommunityPost, SportsDrillItem } from '../../type';
 import { EXERCISE_CATALOG, ExerciseCatalogItem } from '../../data/exerciseCatalog';
 import { defaultWeeklySchedule } from '../../data/initialData';
+import { SPORTS_DRILLS } from '../../data/sportsDrills';
+import { SportsDrillCatalogModal } from '../modals/SportsDrillCatalogModal';
 import {
   Dumbbell,
   Plus,
@@ -23,6 +25,9 @@ import {
   BookOpen,
   Lock,
   Circle,
+  Target,
+  Share2,
+  Calendar,
 } from 'lucide-react';
 
 interface ScheduleViewProps {
@@ -33,6 +38,8 @@ interface ScheduleViewProps {
   onSaveWorkout?: (workout: Workout) => void;
   onUpgrade?: () => void;
   onOpenExerciseCatalog?: () => void;
+  onUpdateUserProfile?: (profile: UserProfile) => void;
+  onShareToCommunity?: (postData: Partial<CommunityPost>) => void;
 }
 
 const DAYS_OF_WEEK: DayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -45,6 +52,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   onSaveWorkout,
   onUpgrade,
   onOpenExerciseCatalog,
+  onUpdateUserProfile,
+  onShareToCommunity,
 }) => {
   const isPremium = userProfile ? isPremiumUser(userProfile) : true;
   // Determine current day of week to default active tab
@@ -53,7 +62,80 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
   const [activeDay, setActiveDay] = useState<DayOfWeek>(todayDayName);
   const [editingDay, setEditingDay] = useState<DayOfWeek | null>(null);
+  const [scheduleSubView, setScheduleSubView] = useState<'planner' | 'drillCatalog' | 'sportsDays'>('planner');
   const [scheduleSearchQuery, setScheduleSearchQuery] = useState('');
+  const [isDrillCatalogOpen, setIsDrillCatalogOpen] = useState(false);
+  const [shareSuccessMsg, setShareSuccessMsg] = useState<string | null>(null);
+  const [newCustomGoalInput, setNewCustomGoalInput] = useState('');
+
+  // Sports Drill Catalog in-page state
+  const [drillSearchQuery, setDrillSearchQuery] = useState('');
+  const [drillSportFilter, setDrillSportFilter] = useState<string>(userProfile?.sport || 'All Sports');
+  const [drillCategoryFilter, setDrillCategoryFilter] = useState<string>('All');
+  const [expandedDrillId, setExpandedDrillId] = useState<string | null>(null);
+  const [drillAddedMap, setDrillAddedMap] = useState<Record<string, boolean>>({});
+  const [drillTargetDayMap, setDrillTargetDayMap] = useState<Record<string, DayOfWeek>>({});
+
+  const sportsDrillDays: DayOfWeek[] = userProfile?.sportsDrillDays || ['Monday', 'Wednesday', 'Friday'];
+  const customGoals: string[] = userProfile?.customSportsGoals || [
+    'Penultimate Step Plant Velocity',
+    'Max Reach Rim & Spike Touch',
+    'Deceleration Landing Stability',
+  ];
+
+  const handleToggleDrillDay = (day: DayOfWeek) => {
+    const updatedDays = sportsDrillDays.includes(day)
+      ? sportsDrillDays.filter((d) => d !== day)
+      : [...sportsDrillDays, day];
+
+    if (userProfile && onUpdateUserProfile) {
+      onUpdateUserProfile({
+        ...userProfile,
+        sportsDrillDays: updatedDays,
+      });
+    }
+  };
+
+  const handleAddSportsGoal = () => {
+    if (!newCustomGoalInput.trim() || !userProfile || !onUpdateUserProfile) return;
+    const updated = [...customGoals, newCustomGoalInput.trim()];
+    onUpdateUserProfile({
+      ...userProfile,
+      customSportsGoals: updated,
+    });
+    setNewCustomGoalInput('');
+  };
+
+  const handleRemoveSportsGoal = (idx: number) => {
+    if (!userProfile || !onUpdateUserProfile) return;
+    const updated = customGoals.filter((_, i) => i !== idx);
+    onUpdateUserProfile({
+      ...userProfile,
+      customSportsGoals: updated,
+    });
+  };
+
+  const handleShareScheduleAndDrills = () => {
+    if (onShareToCommunity && userProfile) {
+      onShareToCommunity({
+        authorName: userProfile.name,
+        authorSport: userProfile.sport,
+        authorAvatarUrl: userProfile.avatarUrl,
+        showPfpInCommunity: userProfile.showPfpInCommunity !== false,
+        metricTag: 'Sports Goals & Drills',
+        content: `📋 WEEKLY ATHLETIC SCHEDULE & SPORTS DRILLS:
+• Sport: ${userProfile.sport}
+• Dedicated Drill Days: ${sportsDrillDays.join(', ') || 'Custom'}
+• Primary Goals:
+${customGoals.map((g) => `  ✓ ${g}`).join('\n')}
+
+All drills & sessions synced directly to training calendar in JumpForge Pro! 🔥`,
+      });
+
+      setShareSuccessMsg('Schedule & sports drills shared to Community!');
+      setTimeout(() => setShareSuccessMsg(null), 3000);
+    }
+  };
 
   // Editable local day state when editing
   const currentScheduleDay = weeklySchedule.find((s) => s.day === activeDay) || {
@@ -115,6 +197,94 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       setWarmupStepsList([]);
     }
   };
+
+  const handleAddSportsDrillFromModal = (drillItem: ExerciseItem) => {
+    if (editingDay) {
+      setExercisesList((prev) => [...prev, drillItem]);
+    } else {
+      // Add directly to active day workout & schedule
+      const updatedSchedule = weeklySchedule.map((s) => {
+        if (s.day === activeDay) {
+          return {
+            ...s,
+            exercises: [...(s.exercises || []), drillItem],
+          };
+        }
+        return s;
+      });
+      onUpdateSchedule(updatedSchedule);
+
+      const activeDayDateStr = getDayDateStr(activeDay);
+      const activeDayWorkout = workouts.find((w) => w.date === activeDayDateStr);
+      if (activeDayWorkout && onSaveWorkout) {
+        onSaveWorkout({
+          ...activeDayWorkout,
+          exercises: [...activeDayWorkout.exercises, drillItem],
+        });
+      }
+    }
+  };
+
+  const handleAddDrillFromCatalog = (drill: SportsDrillItem, targetDay: DayOfWeek) => {
+    const exerciseItem: ExerciseItem = {
+      id: `drill-${Date.now()}-${drill.id}`,
+      name: drill.name,
+      sets: 4,
+      reps: drill.setsReps,
+      procedure: drill.procedure,
+      proTip: drill.proTip,
+      isSportsDrill: true,
+      sportCategory: drill.sport,
+    };
+
+    if (editingDay === targetDay) {
+      setExercisesList((prev) => [...prev, exerciseItem]);
+    } else {
+      const updatedSchedule = weeklySchedule.map((s) => {
+        if (s.day === targetDay) {
+          return {
+            ...s,
+            exercises: [...(s.exercises || []), exerciseItem],
+          };
+        }
+        return s;
+      });
+      onUpdateSchedule(updatedSchedule);
+
+      const targetDayDateStr = getDayDateStr(targetDay);
+      const targetDayWorkout = workouts.find((w) => w.date === targetDayDateStr);
+      if (targetDayWorkout && onSaveWorkout) {
+        onSaveWorkout({
+          ...targetDayWorkout,
+          exercises: [...targetDayWorkout.exercises, exerciseItem],
+        });
+      }
+    }
+
+    setDrillAddedMap((prev) => ({ ...prev, [drill.id]: true }));
+    setShareSuccessMsg(`Added "${drill.name}" to ${targetDay}'s schedule!`);
+    setTimeout(() => {
+      setDrillAddedMap((prev) => ({ ...prev, [drill.id]: false }));
+      setShareSuccessMsg(null);
+    }, 3000);
+  };
+
+  const filteredSportsDrills = SPORTS_DRILLS.filter((drill) => {
+    const matchesSearch =
+      drill.name.toLowerCase().includes(drillSearchQuery.toLowerCase()) ||
+      drill.focusArea.toLowerCase().includes(drillSearchQuery.toLowerCase()) ||
+      drill.procedure.toLowerCase().includes(drillSearchQuery.toLowerCase());
+
+    const matchesCategory =
+      drillCategoryFilter === 'All' || drill.category === drillCategoryFilter;
+
+    const matchesSport =
+      drillSportFilter === 'All Sports' ||
+      drill.sport.toLowerCase().includes(drillSportFilter.toLowerCase());
+
+    return matchesSearch && matchesCategory && matchesSport;
+  });
+
 
   const handleStartEditing = () => {
     setEditingDay(activeDay);
@@ -339,47 +509,504 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
   return (
     <div className="space-y-4 pb-24 pt-2 px-3 sm:px-4 max-w-2xl mx-auto animate-fadeIn">
+      {/* Toast */}
+      {shareSuccessMsg && (
+        <div className="bg-emerald-950 border border-emerald-700 text-emerald-300 p-3 rounded-xl text-xs flex items-center gap-2 animate-fadeIn shadow-lg">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{shareSuccessMsg}</span>
+        </div>
+      )}
+
+      {/* Free Tier Gating Banner */}
+      {!isPremium && (
+        <div className="bg-gradient-to-r from-neutral-900 via-neutral-950 to-neutral-900 border border-neutral-800 rounded-2xl p-4 shadow-xl space-y-3 relative overflow-hidden">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-xl bg-white text-black flex items-center justify-center font-bold shrink-0">
+              <Lock className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-xs font-bold font-display uppercase tracking-wider text-white">
+                  Schedule Gated (Free Tier)
+                </h3>
+                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-neutral-800 text-neutral-300">
+                  Preview Mode
+                </span>
+              </div>
+              <p className="text-[11px] text-neutral-400 mt-1 leading-relaxed">
+                Upgrade to Pro Athlete to customize full drill schedules, auto-sync sports goals to calendar, and unlock advanced exercise presets.
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={onUpgrade}
+            className="w-full py-2.5 bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold font-display rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5 fill-white" />
+            <span>Unlock Pro Schedule (₹799 / mo)</span>
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="bg-neutral-950 border border-neutral-850 rounded-2xl p-4 flex items-center justify-between shadow-xl">
         <div>
           <h1 className="text-sm font-bold font-display uppercase tracking-wider text-white flex items-center gap-2">
             <Dumbbell className="w-4 h-4 text-white" />
-            <span>Weekly Schedule & Exercise Catalog</span>
+            <span>Weekly Schedule & Sports Planner</span>
           </h1>
           <p className="text-[11px] text-neutral-400 mt-0.5">
-            Customize routines for each day of the week directly using the catalog
+            Customize routines for each day, browse sports drills, and assign dedicated training days
           </p>
         </div>
 
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setScheduleSubView('drillCatalog')}
+            className={`p-2 rounded-xl font-bold transition-colors flex items-center gap-1.5 text-xs shrink-0 shadow-sm cursor-pointer ${
+              scheduleSubView === 'drillCatalog'
+                ? 'bg-white text-black'
+                : 'bg-neutral-900 border border-neutral-800 text-white hover:bg-neutral-850'
+            }`}
+          >
+            <Zap className="w-3.5 h-3.5 fill-current" />
+            <span>Drill Catalog</span>
+          </button>
+
+          <button
+            onClick={handleResetToDefault}
+            title="Reset to default template"
+            className="p-2 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white transition-colors flex items-center gap-1 text-[10px] font-mono shrink-0"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Reset</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Sub-view Navigation Switcher Tabs */}
+      <div className="grid grid-cols-3 gap-1 bg-neutral-950 p-1 rounded-2xl border border-neutral-850">
         <button
-          onClick={handleResetToDefault}
-          title="Reset to default template"
-          className="p-2 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white transition-colors flex items-center gap-1 text-[10px] font-mono shrink-0"
+          type="button"
+          onClick={() => setScheduleSubView('planner')}
+          className={`py-2 px-2 rounded-xl text-xs font-bold font-display uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            scheduleSubView === 'planner'
+              ? 'bg-white text-black shadow-md'
+              : 'text-neutral-400 hover:text-white hover:bg-neutral-900'
+          }`}
         >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Reset Template</span>
+          <Calendar className="w-3.5 h-3.5" />
+          <span className="truncate">Weekly Planner</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setScheduleSubView('drillCatalog')}
+          className={`py-2 px-2 rounded-xl text-xs font-bold font-display uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            scheduleSubView === 'drillCatalog'
+              ? 'bg-white text-black shadow-md'
+              : 'text-neutral-400 hover:text-white hover:bg-neutral-900'
+          }`}
+        >
+          <Zap className="w-3.5 h-3.5" />
+          <span className="truncate">Drill Catalog</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setScheduleSubView('sportsDays')}
+          className={`py-2 px-2 rounded-xl text-xs font-bold font-display uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            scheduleSubView === 'sportsDays'
+              ? 'bg-white text-black shadow-md'
+              : 'text-neutral-400 hover:text-white hover:bg-neutral-900'
+          }`}
+        >
+          <Target className="w-3.5 h-3.5 text-amber-400" />
+          <span className="truncate">Drill Days & Goals</span>
         </button>
       </div>
 
-      {/* SCHEDULE SEARCH BAR */}
-      <div className="relative">
-        <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          value={scheduleSearchQuery}
-          onChange={(e) => setScheduleSearchQuery(e.target.value)}
-          placeholder="Filter weekly routines by keyword, exercise, or category..."
-          className="w-full bg-neutral-950 border border-neutral-850 rounded-xl pl-9 pr-9 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-neutral-700 font-mono"
-        />
-        {scheduleSearchQuery && (
-          <button
-            onClick={() => setScheduleSearchQuery('')}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white"
-          >
-            <Circle className="w-3.5 h-3.5" />
-          </button>
-        )}
-      </div>
+      {/* SUBVIEW 1: SPORTS DRILLS & GOALS CONFIGURATION */}
+      {scheduleSubView === 'sportsDays' && (
+        <div className="bg-neutral-950 border border-neutral-850 rounded-2xl p-4 space-y-3.5 shadow-xl animate-fadeIn">
+          <div className="flex items-center justify-between border-b border-neutral-900 pb-2">
+            <div className="flex items-center gap-2">
+              <Target className="w-4 h-4 text-amber-400" />
+              <div>
+                <h2 className="text-xs font-bold font-display uppercase tracking-wider text-white">
+                  Sports Goals & Drill Days Setup
+                </h2>
+                <p className="text-[10px] text-neutral-400">
+                  Select which days you want sports goals & drills (saved to calendar)
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={handleShareScheduleAndDrills}
+              className="text-[10px] font-mono text-neutral-300 hover:text-white flex items-center gap-1 bg-neutral-900 px-2.5 py-1 rounded-lg border border-neutral-800 cursor-pointer transition-colors"
+            >
+              <Share2 className="w-3 h-3" />
+              <span>Share</span>
+            </button>
+          </div>
+
+          {/* Question: What days would you want sports goals & drills? */}
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-bold text-neutral-300 block font-display">
+              What days of the week would you want to have sports goals and drills?
+            </label>
+            <div className="grid grid-cols-7 gap-1">
+              {DAYS_OF_WEEK.map((day) => {
+                const isSelected = sportsDrillDays.includes(day);
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => handleToggleDrillDay(day)}
+                    className={`py-2 px-1 rounded-xl text-[10px] font-mono font-bold uppercase transition-all border text-center flex flex-col items-center gap-0.5 cursor-pointer ${
+                      isSelected
+                        ? 'bg-amber-400 text-black border-amber-300 shadow-sm'
+                        : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:border-neutral-700 hover:text-white'
+                    }`}
+                  >
+                    <span>{day.substring(0, 3)}</span>
+                    <span className="text-[8px] opacity-80">{isSelected ? 'DRILL ⚡' : 'OFF'}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[10px] text-neutral-400 pt-1">
+              Active sports drill days will show up with gold badges on your Calendar and in your daily training logs.
+            </p>
+          </div>
+
+          {/* Custom Sports Goals */}
+          <div className="space-y-2 pt-2 border-t border-neutral-900">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono text-neutral-400 uppercase font-bold">
+                Active Sports Goals for {userProfile?.sport || 'Your Sport'}:
+              </span>
+              <span className="text-[9px] font-mono text-neutral-500">
+                {customGoals.length} Goals
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              {customGoals.map((goal, idx) => (
+                <div
+                  key={idx}
+                  className="bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2"
+                >
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span className="text-xs text-white font-medium">{goal}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveSportsGoal(idx)}
+                    className="text-neutral-500 hover:text-red-400 p-1 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Add Goal Input */}
+            <div className="flex gap-1.5 pt-1">
+              <input
+                type="text"
+                value={newCustomGoalInput}
+                onChange={(e) => setNewCustomGoalInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddSportsGoal();
+                  }
+                }}
+                placeholder={`Add sport goal (e.g., Rim grab, 1-step spike jump, acceleration)...`}
+                className="flex-1 bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-1.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-neutral-700 font-mono"
+              />
+              <button
+                type="button"
+                onClick={handleAddSportsGoal}
+                className="bg-white text-black text-xs font-bold px-3 py-1.5 rounded-xl hover:bg-neutral-200 transition-colors cursor-pointer shrink-0"
+              >
+                + Add
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SUBVIEW 2: SPORTS DRILL CATALOG */}
+      {scheduleSubView === 'drillCatalog' && (
+        <div className="space-y-3 animate-fadeIn">
+          {/* Search & Sport Filters */}
+          <div className="bg-neutral-950 border border-neutral-850 rounded-2xl p-4 space-y-3 shadow-xl">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-xs font-bold font-display uppercase tracking-wider text-white flex items-center gap-1.5">
+                  <Zap className="w-4 h-4 text-white" />
+                  <span>Sports Drill Catalog & Library</span>
+                </h2>
+                <p className="text-[11px] text-neutral-400 mt-0.5">
+                  Sport-specific technical drills to increase jump conversion, plant mechanics & agility
+                </p>
+              </div>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-neutral-900 text-neutral-300 border border-neutral-800">
+                {filteredSportsDrills.length} Drills Available
+              </span>
+            </div>
+
+            {/* Search Input */}
+            <div className="relative">
+              <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={drillSearchQuery}
+                onChange={(e) => setDrillSearchQuery(e.target.value)}
+                placeholder="Search sports drills by name, focus area, or procedure..."
+                className="w-full bg-neutral-900 border border-neutral-800 rounded-xl pl-9 pr-9 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-neutral-700 font-mono"
+              />
+              {drillSearchQuery && (
+                <button
+                  onClick={() => setDrillSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white"
+                >
+                  <Circle className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Sport Filter Badges */}
+            <div className="space-y-1">
+              <label className="text-[10px] font-mono text-neutral-400 uppercase font-bold">Filter by Sport:</label>
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                {['All Sports', 'Basketball', 'Volleyball', 'Track & Field', 'Soccer', 'Tennis', 'Agility & Power'].map((sport) => {
+                  const isSelected = drillSportFilter === sport;
+                  return (
+                    <button
+                      key={sport}
+                      onClick={() => setDrillSportFilter(sport)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
+                        isSelected
+                          ? 'bg-white text-black border-white font-bold'
+                          : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-white'
+                      }`}
+                    >
+                      {sport}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Category Filter Pills */}
+            <div className="space-y-1 pt-1 border-t border-neutral-900">
+              <label className="text-[10px] font-mono text-neutral-400 uppercase font-bold">Category:</label>
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                {['All', 'Technique & Approach', 'Explosive Power', 'Agility & Reaction', 'Footwork & Plant', 'Deceleration & Landing'].map((cat) => {
+                  const isSelected = drillCategoryFilter === cat;
+                  return (
+                    <button
+                      key={cat}
+                      onClick={() => setDrillCategoryFilter(cat)}
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-mono whitespace-nowrap transition-all border cursor-pointer ${
+                        isSelected
+                          ? 'bg-neutral-800 text-white border-neutral-600 font-bold'
+                          : 'bg-neutral-950 text-neutral-400 border-neutral-850 hover:text-white'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Drills List Grid */}
+          <div className="space-y-3">
+            {filteredSportsDrills.map((drill) => {
+              const isExpanded = expandedDrillId === drill.id;
+              const isAdded = drillAddedMap[drill.id];
+              const selectedTargetDay = drillTargetDayMap[drill.id] || activeDay;
+
+              return (
+                <div
+                  key={drill.id}
+                  className="bg-neutral-950 border border-neutral-850 hover:border-neutral-800 rounded-2xl p-4 space-y-3 shadow-xl transition-all"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-400/10 text-amber-300 border border-amber-400/20 font-bold">
+                          ⚡ {drill.sport}
+                        </span>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-neutral-900 text-neutral-300 border border-neutral-800">
+                          {drill.category}
+                        </span>
+                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-neutral-900 text-neutral-400">
+                          {drill.difficulty}
+                        </span>
+                      </div>
+                      <h3 className="text-sm font-bold text-white font-display">{drill.name}</h3>
+                      <p className="text-xs text-neutral-400">{drill.focusArea}</p>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <span className="text-xs font-mono font-bold text-white block">{drill.setsReps}</span>
+                      <span className="text-[10px] font-mono text-neutral-500">{drill.durationMinutes} mins</span>
+                    </div>
+                  </div>
+
+                  {/* Target & Equipment */}
+                  <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono text-neutral-400 bg-neutral-900/60 p-2 rounded-xl border border-neutral-850">
+                    <div>
+                      <span className="text-neutral-500 font-bold">Focus:</span> {drill.focusArea}
+                    </div>
+                    <span>•</span>
+                    <div>
+                      <span className="text-neutral-500 font-bold">Gear:</span> {drill.equipment}
+                    </div>
+                  </div>
+
+                  {/* Expandable Procedure & Pro Tip */}
+                  {isExpanded && (
+                    <div className="space-y-2.5 pt-2 border-t border-neutral-900 text-xs animate-fadeIn">
+                      <div className="bg-neutral-900/80 p-3 rounded-xl border border-neutral-800 space-y-1">
+                        <span className="text-[10px] font-mono text-neutral-400 uppercase font-bold block">
+                          Step-by-Step Procedure:
+                        </span>
+                        <p className="text-neutral-200 whitespace-pre-line leading-relaxed font-sans text-[11px]">
+                          {drill.procedure}
+                        </p>
+                      </div>
+
+                      <div className="bg-amber-950/20 border border-amber-800/30 p-2.5 rounded-xl text-amber-200/90 text-[11px] flex items-start gap-2">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                        <div>
+                          <strong className="text-amber-300 font-mono text-[10px] uppercase block">Coach Tip:</strong>
+                          <span>{drill.proTip}</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Actions Bar */}
+                  <div className="flex items-center justify-between pt-1 gap-2 border-t border-neutral-900">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedDrillId(isExpanded ? null : drill.id)}
+                      className="text-[11px] font-mono text-neutral-400 hover:text-white flex items-center gap-1 cursor-pointer"
+                    >
+                      {isExpanded ? (
+                        <>
+                          <ChevronUp className="w-3.5 h-3.5" />
+                          <span>Hide Steps</span>
+                        </>
+                      ) : (
+                        <>
+                          <ChevronDown className="w-3.5 h-3.5" />
+                          <span>View Procedure</span>
+                        </>
+                      )}
+                    </button>
+
+                    <div className="flex items-center gap-2">
+                      {/* Select Target Day */}
+                      <select
+                        value={selectedTargetDay}
+                        onChange={(e) =>
+                          setDrillTargetDayMap((prev) => ({
+                            ...prev,
+                            [drill.id]: e.target.value as DayOfWeek,
+                          }))
+                        }
+                        className="bg-neutral-900 border border-neutral-800 text-neutral-300 text-[11px] font-mono rounded-lg px-2 py-1 focus:outline-none"
+                      >
+                        {DAYS_OF_WEEK.map((d) => (
+                          <option key={d} value={d}>
+                            {d}
+                          </option>
+                        ))}
+                      </select>
+
+                      {/* Add Button */}
+                      <button
+                        type="button"
+                        onClick={() => handleAddDrillFromCatalog(drill, selectedTargetDay)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                          isAdded
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-white text-black hover:bg-neutral-200'
+                        }`}
+                      >
+                        {isAdded ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                            <span>Added!</span>
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>+ Add to {selectedTargetDay.substring(0, 3)}</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            {filteredSportsDrills.length === 0 && (
+              <div className="bg-neutral-950 border border-neutral-850 rounded-2xl p-8 text-center space-y-2">
+                <Zap className="w-6 h-6 text-neutral-600 mx-auto" />
+                <p className="text-xs text-neutral-400">No sports drills found matching your filters.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrillSearchQuery('');
+                    setDrillSportFilter('All Sports');
+                    setDrillCategoryFilter('All');
+                  }}
+                  className="text-xs text-white underline cursor-pointer font-mono"
+                >
+                  Clear all filters
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* SUBVIEW 3: WEEKLY ROUTINE PLANNER */}
+      {scheduleSubView === 'planner' && (
+        <div className="space-y-4 animate-fadeIn">
+          {/* SCHEDULE SEARCH BAR */}
+          <div className="relative">
+            <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={scheduleSearchQuery}
+              onChange={(e) => setScheduleSearchQuery(e.target.value)}
+              placeholder="Filter weekly routines by keyword, exercise, or category..."
+              className="w-full bg-neutral-950 border border-neutral-850 rounded-xl pl-9 pr-9 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-neutral-700 font-mono"
+            />
+            {scheduleSearchQuery && (
+              <button
+                onClick={() => setScheduleSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white"
+              >
+                <Circle className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
 
       {/* SCHEDULE SEARCH RESULTS OVERLAY */}
       {scheduleSearchQuery.trim() !== '' && (
@@ -980,5 +1607,17 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         )}
       </div>
     </div>
+  )}
+
+      {/* Sports Drill Catalog Modal */}
+      <SportsDrillCatalogModal
+        isOpen={isDrillCatalogOpen}
+        onClose={() => setIsDrillCatalogOpen(false)}
+        onAddDrillToTodayWorkout={handleAddSportsDrillFromModal}
+        userSport={userProfile?.sport}
+      />
+
+    </div>
   );
 };
+

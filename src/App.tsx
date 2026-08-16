@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { NavTab, UserProfile, JumpRecord, Workout, HabitLog, CommunityPost, PostComment, WeeklyScheduleDay, ExerciseItem, DayOfWeek, isPremiumUser } from './type';
 import {
   loadUserProfile,
@@ -30,16 +30,22 @@ import { extractMentions } from './utils/mentions';
 import {
   fetchCommunityPostsFromSupabase,
   saveCommunityPostToSupabase,
+  updateCommunityPostInSupabase,
   deleteCommunityPostFromSupabase,
+  subscribeToCommunityPosts,
   syncJumpRecordToSupabase,
   syncUserProfileToSupabase,
   trackFeatureUsageInSupabase,
   isSupabaseConfigured,
+  signOutSupabaseUser,
+  getSupabaseUser,
 } from './lib/supabase';
 import { ViewErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
 import { Navigation } from './components/Navigation';
+import { WelcomeScreen } from './components/WelcomeScreen';
 import { Onboarding } from './components/Onboarding';
+import { AuthScreen } from './components/AuthScreen';
 
 import { HomeView } from './components/views/HomeView';
 import { ScheduleView } from './components/views/ScheduleView';
@@ -56,16 +62,39 @@ import { EditWorkoutModal } from './components/modals/EditWorkoutModal';
 import { CreatePostModal } from './components/modals/CreatePostModal';
 import { PrivacyTermsModal } from './components/modals/PrivacyTermsModal';
 import { ExerciseCatalogModal } from './components/modals/ExerciseCatalogModal';
-import { signOutSupabaseUser } from './lib/supabase';
 
 export default function App() {
-  const [userProfile, setUserProfile] = useState<UserProfile>(loadUserProfile);
+  const [currentUser, setCurrentUser] = useState<any>(() => {
+    try {
+      const stored = localStorage.getItem('jumpforge_auth_user');
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [userProfile, setUserProfile] = useState<UserProfile>(() => {
+    const loaded = loadUserProfile();
+    // Default to Free Tier on entry
+    return {
+      ...loaded,
+      subscriptionStatus: loaded.subscriptionStatus || 'Free Tier',
+    };
+  });
   const [jumpRecords, setJumpRecords] = useState<JumpRecord[]>(loadJumpRecords);
   const [workouts, setWorkouts] = useState<Workout[]>(loadWorkouts);
   const [habitLogs, setHabitLogs] = useState<HabitLog[]>(loadHabitLogs);
   const [posts, setPosts] = useState<CommunityPost[]>(loadPosts);
   const [savedPostIds, setSavedPostIds] = useState<string[]>(loadSavedPostIds);
   const [weeklySchedule, setWeeklySchedule] = useState<WeeklyScheduleDay[]>(loadWeeklySchedule);
+  const [isRefreshingPosts, setIsRefreshingPosts] = useState(false);
+  const [hasPassedWelcome, setHasPassedWelcome] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('jumpforge_passed_welcome') === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   const [currentTab, setCurrentTab] = useState<NavTab>('home');
 
@@ -112,6 +141,44 @@ export default function App() {
   useEffect(() => {
     saveWeeklySchedule(weeklySchedule);
   }, [weeklySchedule]);
+
+  // Refresh community posts from Supabase
+  const refreshCommunityPosts = useCallback(async () => {
+    if (isSupabaseConfigured()) {
+      setIsRefreshingPosts(true);
+      try {
+        const supabasePosts = await fetchCommunityPostsFromSupabase();
+        if (supabasePosts) {
+          const deletedIds = loadDeletedPostIds();
+          const filtered = supabasePosts.filter((p) => !deletedIds.includes(p.id));
+          setPosts(filtered);
+          savePosts(filtered);
+        }
+      } catch (e) {
+        console.warn('Error refreshing posts:', e);
+      } finally {
+        setIsRefreshingPosts(false);
+      }
+    }
+  }, []);
+
+  // Initial fetch and Realtime listener on Supabase community_posts
+  useEffect(() => {
+    refreshCommunityPosts();
+    const unsubscribe = subscribeToCommunityPosts(() => {
+      refreshCommunityPosts();
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, [refreshCommunityPosts]);
+
+  // When switching to community tab, re-fetch posts
+  useEffect(() => {
+    if (currentTab === 'community') {
+      refreshCommunityPosts();
+    }
+  }, [currentTab, refreshCommunityPosts]);
 
   // Today's date YYYY-MM-DD
   const todayStr = new Date().toISOString().split('T')[0];
@@ -321,7 +388,8 @@ export default function App() {
       prev.map((p) => {
         if (p.id !== postId) return p;
         const likedByMe = !p.likedByMe;
-        const likesCount = likedByMe ? p.likesCount + 1 : p.likesCount - 1;
+        const likesCount = likedByMe ? p.likesCount + 1 : Math.max(0, p.likesCount - 1);
+        updateCommunityPostInSupabase(postId, { likesCount });
         return { ...p, likedByMe, likesCount };
       })
     );
@@ -350,6 +418,11 @@ export default function App() {
         // Accumulate overall mentions on post (post description + all comment mentions)
         const currentMentions = p.mentions || [];
         const mergedMentions = Array.from(new Set([...currentMentions, ...commentMentions]));
+
+        updateCommunityPostInSupabase(postId, {
+          comments: updatedComments,
+          commentsCount: updatedComments.length,
+        });
 
         return {
           ...p,
@@ -415,12 +488,69 @@ export default function App() {
     setIsRedoingOnboarding(true);
   };
 
+  const handleAuthenticated = (user: any) => {
+    setCurrentUser(user);
+    try {
+      localStorage.setItem('jumpforge_auth_user', JSON.stringify(user));
+    } catch (e) {
+      console.error(e);
+    }
+    if (user?.email && (!userProfile.name || userProfile.name === 'Alex Vance')) {
+      const derivedName = user.user_metadata?.full_name || user.user_metadata?.name || user.email.split('@')[0];
+      setUserProfile((prev) => ({
+        ...prev,
+        name: derivedName,
+        subscriptionStatus: 'Free Tier',
+      }));
+    }
+  };
+
   const handleLogout = async () => {
     await signOutSupabaseUser();
+    setCurrentUser(null);
+    localStorage.removeItem('jumpforge_auth_user');
     setUserProfile(defaultUserProfile);
     localStorage.setItem('jumpforge_user_profile', JSON.stringify(defaultUserProfile));
+    setHasPassedWelcome(false);
+    try {
+      sessionStorage.removeItem('jumpforge_passed_welcome');
+    } catch (e) {
+      console.error(e);
+    }
     setCurrentTab('home');
   };
+
+  // Show Welcome Screen before Sign Up/Sign In Screen if user has not yet continued
+  if (!currentUser) {
+    if (!hasPassedWelcome) {
+      return (
+        <WelcomeScreen
+          onContinue={() => {
+            setHasPassedWelcome(true);
+            try {
+              sessionStorage.setItem('jumpforge_passed_welcome', 'true');
+            } catch (e) {
+              console.error(e);
+            }
+          }}
+        />
+      );
+    }
+
+    return (
+      <AuthScreen
+        onAuthenticated={handleAuthenticated}
+        onBackToWelcome={() => {
+          setHasPassedWelcome(false);
+          try {
+            sessionStorage.removeItem('jumpforge_passed_welcome');
+          } catch (e) {
+            console.error(e);
+          }
+        }}
+      />
+    );
+  }
 
   // Show Onboarding if user hasn't completed onboarding flow OR triggered Redo Onboarding
   if (!userProfile.isOnboarded || isRedoingOnboarding) {
@@ -552,6 +682,8 @@ export default function App() {
               onIncrementViews={handleIncrementViews}
               onDeletePost={handleDeletePost}
               onToggleSavePost={handleToggleSavePost}
+              onRefreshPosts={refreshCommunityPosts}
+              isRefreshing={isRefreshingPosts}
               onClearAllPosts={() => {
                 setPosts([]);
                 clearAllPosts();

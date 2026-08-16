@@ -33,10 +33,26 @@ export interface UserProfile {
   showPfpInCommunity?: boolean; // toggle whether to display avatar in community posts
   accessibleFoods?: string[]; // list of user's available foods for nutrition routine
   goals?: AthleticGoals;
+  sportsDrillDays?: DayOfWeek[]; // Days user explicitly chose to have sports goals & drills
+  customSportsGoals?: string[]; // User's customized sports goals (e.g. Approach rhythm, Dunk rim reach)
 }
 
 export function isPremiumUser(profile: UserProfile): boolean {
   return profile.subscriptionStatus === 'Pro Athlete';
+}
+
+export interface SportsDrillItem {
+  id: string;
+  name: string;
+  sport: string;
+  category: 'Footwork & Plant' | 'Explosive Power' | 'Agility & Reaction' | 'Technique & Approach' | 'Deceleration & Landing';
+  difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
+  focusArea: string;
+  procedure: string;
+  proTip: string;
+  setsReps: string;
+  durationMinutes: number;
+  equipment?: string;
 }
 
 export interface JumpRecord {
@@ -57,6 +73,8 @@ export interface ExerciseItem {
   completed?: boolean;
   procedure?: string;
   proTip?: string;
+  isSportsDrill?: boolean;
+  sportCategory?: string;
 }
 
 export interface Workout {
@@ -69,6 +87,8 @@ export interface Workout {
   exercises: ExerciseItem[];
   notes: string;
   warmupSteps?: string[];
+  sportsGoals?: string[];
+  sportsDrills?: ExerciseItem[];
 }
 
 export interface WeeklyScheduleDay {
@@ -80,6 +100,9 @@ export interface WeeklyScheduleDay {
   notes: string;
   exercises: ExerciseItem[];
   warmupSteps?: string[];
+  hasSportsDrills?: boolean;
+  sportsGoals?: string[];
+  sportsDrills?: ExerciseItem[];
 }
 
 export interface HabitLog {

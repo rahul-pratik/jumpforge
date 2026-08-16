@@ -4,6 +4,7 @@ import { METRIC_LABELS } from '../../data/initialData';
 import { formatJumpMetric, JumpUnit } from '../../utils/units';
 import { ShareStoryModal } from '../modals/ShareStoryModal';
 import { PaymentModal } from '../modals/PaymentModal';
+import { SportSelector } from '../SportSelector';
 import {
   User,
   Shield,
@@ -314,29 +315,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         ) : (
           <div className="space-y-3 bg-neutral-900/40 p-3 rounded-xl border border-neutral-800 text-xs">
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="text-[10px] font-mono text-neutral-400 block mb-1">
-                  Name
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full bg-black border border-neutral-800 rounded-lg p-1.5 text-white"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] font-mono text-neutral-400 block mb-1">
-                  Sport
-                </label>
-                <input
-                  type="text"
-                  value={sport}
-                  onChange={(e) => setSport(e.target.value)}
-                  className="w-full bg-black border border-neutral-800 rounded-lg p-1.5 text-white"
-                />
-              </div>
+            <div>
+              <label className="text-[10px] font-mono text-neutral-400 block mb-1">
+                Name
+              </label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full bg-black border border-neutral-800 rounded-lg p-1.5 text-white"
+              />
+            </div>
+
+            <div>
+              <label className="text-[10px] font-mono text-neutral-400 block mb-1">
+                Primary Sport
+              </label>
+              <SportSelector
+                selectedSport={sport}
+                onSelectSport={(selectedSportName) => setSport(selectedSportName)}
+                compact={true}
+              />
             </div>
 
             <div className="grid grid-cols-3 gap-2">

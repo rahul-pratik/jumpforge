@@ -3,6 +3,7 @@ import { UserProfile, ExperienceLevel, JumpMetricType, JumpRecord } from '../typ
 import { METRIC_LABELS } from '../data/initialData';
 import { calculateBMI } from '../utils/storage';
 import { Check, ArrowRight, ArrowLeft, Activity, ShieldCheck } from 'lucide-react';
+import { SportSelector } from './SportSelector';
 
 interface OnboardingProps {
   initialProfile: UserProfile;
@@ -69,7 +70,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
       bmi: calculatedBmi,
       unitSystem,
       selectedMetrics,
-      subscriptionStatus: 'Pro Athlete',
+      subscriptionStatus: initialProfile.subscriptionStatus || 'Free Tier',
       isOnboarded: true,
       createdAt: new Date().toISOString().split('T')[0],
     };
@@ -193,20 +194,19 @@ export const Onboarding: React.FC<OnboardingProps> = ({
 
             {/* Form Fields */}
             <div className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-neutral-300 uppercase tracking-wider mb-1">
-                  Athlete Name
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Alex Vance"
-                  className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white transition-colors"
-                />
-              </div>
-
               <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-300 uppercase tracking-wider mb-1">
+                    Athlete Name
+                  </label>
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Alex Vance"
+                    className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white transition-colors"
+                  />
+                </div>
                 <div>
                   <label className="block text-xs font-semibold text-neutral-300 uppercase tracking-wider mb-1">
                     Age
@@ -218,18 +218,22 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                     className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white transition-colors"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-300 uppercase tracking-wider mb-1">
-                    Sport Played
+              </div>
+
+              {/* Primary Sport Selection - Structured List */}
+              <div className="space-y-1.5 pt-1">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-semibold text-neutral-300 uppercase tracking-wider">
+                    Select Your Sport
                   </label>
-                  <input
-                    type="text"
-                    value={sport}
-                    onChange={(e) => setSport(e.target.value)}
-                    placeholder="Basketball, Track, Volleyball..."
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white transition-colors"
-                  />
+                  <span className="text-[10px] font-mono text-neutral-400">
+                    Structured athletic list
+                  </span>
                 </div>
+                <SportSelector
+                  selectedSport={sport}
+                  onSelectSport={(selectedSportName) => setSport(selectedSportName)}
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">

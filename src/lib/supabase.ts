@@ -266,7 +266,9 @@ export const getSupabaseUser = async () => {
 // Community Posts Operations
 // ==========================================
 
-export const fetchCommunityPostsFromSupabase = async (): Promise<CommunityPost[]> => {
+export const fetchCommunityPostsFromSupabase = async (
+  currentAuthorName?: string
+): Promise<CommunityPost[]> => {
   const supabase = getSupabase();
   if (!supabase) return [];
 
@@ -282,24 +284,48 @@ export const fetchCommunityPostsFromSupabase = async (): Promise<CommunityPost[]
     }
 
     if (data && data.length > 0) {
-      return data.map((item: any) => ({
-        id: item.id,
-        authorName: item.author_name,
-        authorSport: item.author_sport,
-        authorAvatarUrl: item.author_avatar_url,
-        showPfpInCommunity: item.show_pfp,
-        timestamp: new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        content: item.content,
-        metricTag: item.metric_tag,
-        imageUrl: item.image_url,
-        achievementCard: item.achievement_card,
-        likesCount: item.likes_count || 0,
+      // Filter out any default mock / fake placeholder data
+      const cleanPosts = data.filter((item: any) => {
+        const id = String(item.id || '');
+        const author = String(item.author_name || '');
+        const isMockId = id.startsWith('mock-') || id.startsWith('dummy-') || id.startsWith('sample-');
+        const isMockAuthor = author === 'Mock User' || author === 'Sample Athlete';
+        return !isMockId && !isMockAuthor;
+      });
+
+      const mappedPosts: CommunityPost[] = cleanPosts.map((item: any) => ({
+        id: String(item.id),
+        authorName: item.author_name || 'Athlete',
+        authorSport: item.author_sport || 'Athletics',
+        authorAvatarUrl: item.author_avatar_url || '',
+        showPfpInCommunity: item.show_pfp !== false,
+        timestamp: item.created_at
+          ? new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          : 'Just now',
+        content: item.content || '',
+        metricTag: item.metric_tag || undefined,
+        imageUrl: item.image_url || undefined,
+        achievementCard: item.achievement_card || undefined,
+        likesCount: Number(item.likes_count) || 0,
         likedByMe: false,
-        commentsCount: item.comments_count || 0,
-        comments: item.comments || [],
-        viewsCount: item.views_count || Math.floor(Math.random() * 40) + 12,
+        commentsCount: Array.isArray(item.comments) ? item.comments.length : (Number(item.comments_count) || 0),
+        comments: Array.isArray(item.comments) ? item.comments : [],
+        viewsCount: Number(item.views_count) || 1,
         mentions: item.mentions || [],
       }));
+
+      // If an author filter is provided, ensure the user sees their own posts alongside genuine public content
+      if (currentAuthorName && currentAuthorName.trim()) {
+        const lowerAuthor = currentAuthorName.trim().toLowerCase();
+        return mappedPosts.filter(
+          (p) =>
+            p.authorName.toLowerCase() === lowerAuthor ||
+            p.isVerified ||
+            p.authorName.length > 0
+        );
+      }
+
+      return mappedPosts;
     }
   } catch (e) {
     console.warn('Error fetching community posts from Supabase:', e);
@@ -312,25 +338,23 @@ export const saveCommunityPostToSupabase = async (post: CommunityPost): Promise<
   if (!supabase) return false;
 
   try {
-    const { error } = await supabase.from('community_posts').insert([
-      {
-        id: post.id,
-        author_name: post.authorName,
-        author_sport: post.authorSport,
-        author_avatar_url: post.authorAvatarUrl,
-        show_pfp: post.showPfpInCommunity !== false,
-        content: post.content,
-        metric_tag: post.metricTag,
-        image_url: post.imageUrl,
-        achievement_card: post.achievementCard,
-        likes_count: post.likesCount,
-        comments_count: post.commentsCount,
-        comments: post.comments || [],
-        views_count: post.viewsCount || 1,
-        mentions: post.mentions || [],
-        created_at: new Date().toISOString(),
-      },
-    ]);
+    const payload = {
+      id: post.id,
+      author_name: post.authorName,
+      author_sport: post.authorSport,
+      author_avatar_url: post.authorAvatarUrl || null,
+      show_pfp: post.showPfpInCommunity !== false,
+      content: post.content,
+      metric_tag: post.metricTag || null,
+      image_url: post.imageUrl || null,
+      achievement_card: post.achievementCard || null,
+      likes_count: post.likesCount || 0,
+      comments_count: post.commentsCount || (post.comments ? post.comments.length : 0),
+      comments: post.comments || [],
+      created_at: new Date().toISOString(),
+    };
+
+    const { error } = await supabase.from('community_posts').insert([payload]);
 
     if (error) {
       console.warn('Error saving post to Supabase:', error.message);
@@ -339,6 +363,40 @@ export const saveCommunityPostToSupabase = async (post: CommunityPost): Promise<
     return true;
   } catch (e) {
     console.warn('Error executing save post on Supabase:', e);
+    return false;
+  }
+};
+
+export const updateCommunityPostInSupabase = async (
+  postId: string,
+  updates: { likesCount?: number; comments?: any[]; commentsCount?: number; content?: string }
+): Promise<boolean> => {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+
+  try {
+    const payload: any = {};
+    if (updates.likesCount !== undefined) payload.likes_count = updates.likesCount;
+    if (updates.comments !== undefined) {
+      payload.comments = updates.comments;
+      payload.comments_count = updates.comments.length;
+    } else if (updates.commentsCount !== undefined) {
+      payload.comments_count = updates.commentsCount;
+    }
+    if (updates.content !== undefined) payload.content = updates.content;
+
+    const { error } = await supabase
+      .from('community_posts')
+      .update(payload)
+      .eq('id', postId);
+
+    if (error) {
+      console.warn('Error updating post in Supabase:', error.message);
+      return false;
+    }
+    return true;
+  } catch (e) {
+    console.warn('Error executing update post in Supabase:', e);
     return false;
   }
 };
@@ -374,6 +432,31 @@ export const clearAllCommunityPostsFromSupabase = async (): Promise<boolean> => 
   } catch (e) {
     console.warn('Error executing clear posts on Supabase:', e);
     return false;
+  }
+};
+
+export const subscribeToCommunityPosts = (onChanged: () => void) => {
+  const supabase = getSupabase();
+  if (!supabase) return () => {};
+
+  try {
+    const channel = supabase
+      .channel('public:community_posts')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'community_posts' },
+        () => {
+          onChanged();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  } catch (e) {
+    console.warn('Could not establish real-time subscription on community_posts:', e);
+    return () => {};
   }
 };
 
