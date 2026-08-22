@@ -133,7 +133,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onContinue }) => {
         </span>
         <span className="flex items-center gap-1 text-neutral-400">
           <ShieldCheck className="w-3 h-3 text-emerald-400" />
-          <span>Secure Platform</span>
+          <span></span>
         </span>
       </footer>
     </div>
