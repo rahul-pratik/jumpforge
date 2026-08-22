@@ -517,42 +517,32 @@ Staying consistent and tracking every session in JumpForge Pro! 🔥`,
           </div>
         </div>
 
-        {/* SPORTS GOALS & DRILL FOCUS CARD FOR SELECTED DAY */}
+        {/* SPORT PLAY DAY BADGE FOR SELECTED DAY */}
         {(() => {
           const selectedDateObj = new Date(selectedDayStr + 'T00:00:00');
           const dayOfWeekNames: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
           const dayName = dayOfWeekNames[selectedDateObj.getDay()];
-          const isSelectedDrillDay = sportsDrillDays.includes(dayName);
+          const isSelectedSportDay = sportsDrillDays.includes(dayName);
 
           return (
             <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Target className="w-4 h-4 text-amber-400" />
+                  <Trophy className="w-4 h-4 text-amber-400" />
                   <div>
                     <span className="text-xs font-bold text-white font-display block">
-                      {userProfile.sport} Sports Drills & Goals Focus
+                      {userProfile.sport} Sport Playing Schedule
                     </span>
                     <span className="text-[10px] font-mono text-neutral-400">
-                      {isSelectedDrillDay ? '⚡ Dedicated Drill Day' : 'General Training Day'}
+                      {isSelectedSportDay ? '⚡ Match / Scrimmage / Game Day' : 'Training & Rest Day'}
                     </span>
                   </div>
                 </div>
                 <span className={`text-[9px] font-mono px-2 py-0.5 rounded font-bold uppercase ${
-                  isSelectedDrillDay ? 'bg-amber-400 text-black' : 'bg-neutral-800 text-neutral-400'
+                  isSelectedSportDay ? 'bg-amber-400 text-black' : 'bg-neutral-800 text-neutral-400'
                 }`}>
-                  {isSelectedDrillDay ? 'DRILL DAY' : 'REGULAR'}
+                  {isSelectedSportDay ? 'PLAY DAY' : 'SOLO'}
                 </span>
-              </div>
-
-              <div className="space-y-1 pt-1 border-t border-neutral-850">
-                <span className="text-[9px] font-mono text-neutral-400 uppercase block">Active Goals for {userProfile.sport}:</span>
-                {customGoals.map((goal, idx) => (
-                  <div key={idx} className="flex items-center gap-1.5 text-xs text-neutral-300">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
-                    <span>{goal}</span>
-                  </div>
-                ))}
               </div>
             </div>
           );

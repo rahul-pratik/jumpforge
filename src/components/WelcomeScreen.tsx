@@ -40,7 +40,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onContinue }) => {
 
         <div className="flex items-center gap-1 bg-neutral-900 border border-neutral-800 px-2.5 py-1 rounded-full text-[11px] font-mono text-emerald-400">
           <CheckCircle2 className="w-3 h-3" />
-          <span>v2.4 Active</span>
+          <span></span>
         </div>
       </header>
 
