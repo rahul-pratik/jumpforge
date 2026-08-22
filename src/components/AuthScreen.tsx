@@ -146,14 +146,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated, onBackT
               JUMPFORGE
             </h1>
             <p className="text-[10px] text-neutral-400 font-mono tracking-widest uppercase">
-              Free Athletic Platform
+              Athletic Platform
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 bg-neutral-900 border border-neutral-800 px-2.5 py-1 rounded-full text-[11px] font-mono text-emerald-400">
           <CheckCircle2 className="w-3 h-3" />
-          <span>Free Edition</span>
+          <span></span>
         </div>
       </header>
 

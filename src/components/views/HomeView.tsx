@@ -3,6 +3,8 @@ import { UserProfile, Workout, JumpRecord, WeeklyScheduleDay, DayOfWeek, Exercis
 import { METRIC_LABELS } from '../../data/initialData';
 import { convertJumpValue, formatJumpMetric, JumpUnit } from '../../utils/units';
 import { SportSuggestionsCard } from '../SportsSuggestionsCard';
+import { DailyCheckInBanner } from '../DailyCheckInBanner';
+import { VoiceWorkoutNotes } from '../VoiceWorkoutNotes';
 import { Zap, Edit3, ArrowUpRight, CheckCircle2, Circle, Sparkles, Plus, ChevronRight, Dumbbell, CalendarRange, Moon, Flame, BookOpen } from 'lucide-react';
 
 interface HomeViewProps {
@@ -118,6 +120,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Daily 6 PM Check-In Reminder & Jump Status Banner */}
+      <DailyCheckInBanner
+        jumpRecords={jumpRecords}
+        onOpenRecordJump={onOpenRecordJump}
+      />
 
       {/* Sport-Specific Suggestions & Match Objectives (e.g. Dunk 5 times, Score 2 header goals) */}
       <SportSuggestionsCard
@@ -334,7 +342,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         )}
 
         {/* Notes & Catalog Buttons */}
-        <div className="pt-2 border-t border-neutral-900 space-y-2">
+        <div className="pt-2 border-t border-neutral-900 space-y-3">
           {onOpenExerciseCatalog && (
             <button
               onClick={onOpenExerciseCatalog}
@@ -345,29 +353,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </button>
           )}
 
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">
-              Workout Notes
-            </label>
-            {isNotesSaved && (
-              <span className="text-[10px] text-white font-mono font-semibold">Saved ✓</span>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={dailyNotes}
-              onChange={(e) => handleNotesChange(e.target.value)}
-              placeholder="Record ground contact feel, fatigue, or footwear..."
-              className="flex-1 bg-black border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-white"
-            />
-            <button
-              onClick={handleSaveNotes}
-              className="bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-xs font-semibold px-3 py-2 rounded-xl text-white transition-colors"
-            >
-              Save
-            </button>
-          </div>
+          {/* Hands-Free Web Speech Voice Workout Notes */}
+          <VoiceWorkoutNotes
+            initialNotes={todayWorkout?.notes || dailyNotes}
+            onSaveNotes={(newNotes) => {
+              setDailyNotes(newNotes);
+              onSaveDailyNotes(newNotes);
+            }}
+            label="Daily Workout Notes (Hands-Free Dictation)"
+            placeholder="Speak or type: e.g. 'Hamstrings felt springy', 'Completed 4x box jumps with minimal ground contact time'..."
+          />
         </div>
       </div>
     </div>

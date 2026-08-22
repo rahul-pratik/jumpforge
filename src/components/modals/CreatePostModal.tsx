@@ -62,8 +62,8 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
       content: content.trim(),
       metricTag: selectedTag || undefined,
       imageUrl: imageUrl || undefined,
-      likesCount: 1,
-      likedByMe: true,
+      likesCount: 0,
+      likedByMe: false,
       commentsCount: 0,
       viewsCount: 1,
       mentions: detectedMentions.length > 0 ? detectedMentions : undefined,
@@ -209,5 +209,5 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
         </form>
       </div>
     </div>
-  )
+  );
 };

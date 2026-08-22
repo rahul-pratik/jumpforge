@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { JumpMetricType, JumpRecord } from '../../type';
 import { METRIC_LABELS } from '../../data/initialData';
 import { convertToInches, JumpUnit, INCHES_TO_CM } from '../../utils/units';
-import { X, Trophy, Save, ArrowLeft, Check, AlertCircle } from 'lucide-react';
+import { X, Trophy, Save, ArrowLeft, Check, AlertCircle, Mic, MicOff } from 'lucide-react';
+import { useSpeechToText } from '../../utils/speech';
 
 interface RecordJumpModalProps {
   isOpen: boolean;
@@ -57,6 +58,25 @@ export const RecordJumpModal: React.FC<RecordJumpModalProps> = ({
   const [date, setDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [notes, setNotes] = useState<string>('');
   const [validationError, setValidationError] = useState<string>('');
+
+  const {
+    isListening,
+    isSupported: isSpeechSupported,
+    interimText,
+    startListening,
+    stopListening,
+  } = useSpeechToText({
+    continuous: true,
+    interimResults: true,
+    onResult: (spokenText) => {
+      setNotes((prev) => {
+        const trimmed = prev.trim();
+        if (!trimmed) return spokenText;
+        if (trimmed.endsWith(spokenText) || trimmed.includes(spokenText)) return prev;
+        return `${trimmed} ${spokenText}`;
+      });
+    },
+  });
 
   // Re-sync initial state when modal is opened
   useEffect(() => {
@@ -298,9 +318,34 @@ export const RecordJumpModal: React.FC<RecordJumpModalProps> = ({
 
           {/* Session Notes */}
           <div>
-            <label className="block text-xs font-semibold text-neutral-300 uppercase tracking-wider mb-1">
-              Session Notes
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-semibold text-neutral-300 uppercase tracking-wider">
+                Session Notes
+              </label>
+              {isSpeechSupported && (
+                <button
+                  type="button"
+                  onClick={isListening ? stopListening : startListening}
+                  className={`text-[10px] font-mono px-2 py-0.5 rounded-md flex items-center gap-1 transition-colors cursor-pointer ${
+                    isListening
+                      ? 'bg-red-600 text-white animate-pulse'
+                      : 'bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-neutral-800'
+                  }`}
+                >
+                  {isListening ? (
+                    <>
+                      <MicOff className="w-3 h-3" />
+                      <span>Stop Dictating</span>
+                    </>
+                  ) : (
+                    <>
+                      <Mic className="w-3 h-3 text-neutral-400" />
+                      <span>Voice Note</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
             <input
               type="text"
               value={notes}
@@ -308,6 +353,11 @@ export const RecordJumpModal: React.FC<RecordJumpModalProps> = ({
               placeholder="e.g. Explosive penultimate step, high CNS readiness"
               className="w-full bg-black border border-neutral-800 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-white"
             />
+            {isListening && interimText && (
+              <p className="text-[11px] text-neutral-400 italic mt-1 bg-neutral-900/80 px-2 py-1 rounded border border-neutral-800">
+                "{interimText}"
+              </p>
+            )}
           </div>
 
           {/* Action Buttons */}

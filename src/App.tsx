@@ -19,6 +19,8 @@ import {
   clearAllPosts,
   loadSavedPostIds,
   saveSavedPostIds,
+  loadLikedPostIds,
+  saveLikedPostIds,
   loadDeletedPostIds,
   addDeletedPostId,
   loadWeeklySchedule,
@@ -27,6 +29,7 @@ import {
 } from './utils/storage';
 import { defaultUserProfile } from './data/initialData';
 import { extractMentions } from './utils/mentions';
+import { checkAndTrigger6PmReminder } from './utils/dailyReminder';
 import {
   fetchCommunityPostsFromSupabase,
   saveCommunityPostToSupabase,
@@ -151,6 +154,23 @@ export default function App() {
     saveWeeklySchedule(weeklySchedule);
   }, [weeklySchedule]);
 
+  // 6 PM Daily Check-In Reminder Scheduler via Notification API
+  useEffect(() => {
+    // Immediate check on mount/update
+    checkAndTrigger6PmReminder(jumpRecords, () => {
+      setIsRecordJumpOpen(true);
+    });
+
+    // Check periodically every minute
+    const interval = setInterval(() => {
+      checkAndTrigger6PmReminder(jumpRecords, () => {
+        setIsRecordJumpOpen(true);
+      });
+    }, 60000);
+
+    return () => clearInterval(interval);
+  }, [jumpRecords]);
+
   // Refresh community posts from Supabase
   const refreshCommunityPosts = useCallback(async () => {
     if (isSupabaseConfigured()) {
@@ -159,7 +179,13 @@ export default function App() {
         const supabasePosts = await fetchCommunityPostsFromSupabase();
         if (supabasePosts) {
           const deletedIds = loadDeletedPostIds();
-          const filtered = supabasePosts.filter((p) => !deletedIds.includes(p.id));
+          const likedIds = loadLikedPostIds();
+          const filtered = supabasePosts
+            .filter((p) => !deletedIds.includes(p.id))
+            .map((p) => ({
+              ...p,
+              likedByMe: likedIds.includes(p.id),
+            }));
           setPosts(filtered);
           savePosts(filtered);
         }
@@ -359,7 +385,11 @@ export default function App() {
 
   // Community Post Save
   const handleSavePost = (newPost: CommunityPost) => {
-    setPosts((prev) => [newPost, ...prev]);
+    setPosts((prev) => {
+      const next = [newPost, ...prev];
+      savePosts(next);
+      return next;
+    });
     saveCommunityPostToSupabase(newPost);
   };
 
@@ -379,29 +409,42 @@ export default function App() {
       metricTag: postData.metricTag,
       imageUrl: postData.imageUrl,
       achievementCard: postData.achievementCard,
-      likesCount: 1,
-      likedByMe: true,
+      likesCount: 0,
+      likedByMe: false,
       commentsCount: 0,
       comments: [],
       viewsCount: 1,
       mentions: detectedMentions.length > 0 ? detectedMentions : undefined,
     };
-    setPosts((prev) => [newPost, ...prev]);
+    setPosts((prev) => {
+      const next = [newPost, ...prev];
+      savePosts(next);
+      return next;
+    });
     saveCommunityPostToSupabase(newPost);
     setCurrentTab('community');
   };
 
   // Toggle Like on Community Post
   const handleToggleLike = (postId: string) => {
-    setPosts((prev) =>
-      prev.map((p) => {
+    const currentLikedIds = loadLikedPostIds();
+    const isCurrentlyLiked = currentLikedIds.includes(postId);
+    const updatedLikedIds = isCurrentlyLiked
+      ? currentLikedIds.filter((id) => id !== postId)
+      : [...currentLikedIds, postId];
+    saveLikedPostIds(updatedLikedIds);
+
+    setPosts((prev) => {
+      const updated = prev.map((p) => {
         if (p.id !== postId) return p;
-        const likedByMe = !p.likedByMe;
-        const likesCount = likedByMe ? p.likesCount + 1 : Math.max(0, p.likesCount - 1);
+        const likedByMe = !isCurrentlyLiked;
+        const likesCount = likedByMe ? (p.likesCount || 0) + 1 : Math.max(0, (p.likesCount || 0) - 1);
         updateCommunityPostInSupabase(postId, { likesCount });
         return { ...p, likedByMe, likesCount };
-      })
-    );
+      });
+      savePosts(updated);
+      return updated;
+    });
   };
 
   // Add Comment on Community Post with @username mention detection

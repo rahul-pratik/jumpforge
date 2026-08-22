@@ -1,6 +1,6 @@
 {
   "name": "JumpForge",
   "description": "Monochrome athletic performance tracking prototype for jump height, workouts, habits, calendar, progress, and community.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

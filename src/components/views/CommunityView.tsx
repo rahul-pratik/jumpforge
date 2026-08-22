@@ -162,9 +162,6 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
       ...prev,
       [postId]: isExpanding,
     }));
-    if (isExpanding && onIncrementViews) {
-      onIncrementViews(postId);
-    }
   };
 
   const handleInsertMention = (postId: string, handle: string) => {
@@ -682,9 +679,8 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
                 </button>
 
                 <div
-                  className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 text-neutral-400 select-none cursor-default"
                   title={`${post.viewsCount || 1} views`}
-                  onClick={() => onIncrementViews?.(post.id)}
                 >
                   <Eye className="w-3.5 h-3.5 text-neutral-400" />
                   <span className="font-mono text-[11px]">{post.viewsCount || 1}</span>

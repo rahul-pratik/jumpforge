@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Workout, ExerciseItem, UserProfile } from '../../type';
 import { EXERCISE_CATALOG } from '../../data/exerciseCatalog';
-import { X, Check, Plus, Trash2, Save, Dumbbell, Flame, BookOpen, Clock } from 'lucide-react';
+import { X, Check, Plus, Trash2, Save, Dumbbell, Flame, BookOpen, Clock, Mic, MicOff } from 'lucide-react';
+import { useSpeechToText } from '../../utils/speech';
 
 interface EditWorkoutModalProps {
   isOpen: boolean;
@@ -37,6 +38,25 @@ export const EditWorkoutModal: React.FC<EditWorkoutModalProps> = ({
   const [newExSets, setNewExSets] = useState<number | string>(3);
   const [newExReps, setNewExReps] = useState('4 reps');
   const [newExWeight, setNewExWeight] = useState('');
+
+  const {
+    isListening,
+    isSupported: isSpeechSupported,
+    interimText,
+    startListening,
+    stopListening,
+  } = useSpeechToText({
+    continuous: true,
+    interimResults: true,
+    onResult: (spokenText) => {
+      setNotes((prev) => {
+        const trimmed = prev.trim();
+        if (!trimmed) return spokenText;
+        if (trimmed.endsWith(spokenText) || trimmed.includes(spokenText)) return prev;
+        return `${trimmed} ${spokenText}`;
+      });
+    },
+  });
 
   // Re-sync local form state whenever workout prop updates or modal opens
   useEffect(() => {
@@ -466,18 +486,48 @@ export const EditWorkoutModal: React.FC<EditWorkoutModalProps> = ({
             </div>
           </div>
 
-          {/* Workout Notes */}
+          {/* Workout Notes with Hands-Free Web Speech */}
           <div>
-            <label className="block text-xs font-semibold text-neutral-300 uppercase tracking-wider mb-1">
-              Workout Notes
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-semibold text-neutral-300 uppercase tracking-wider">
+                Workout Notes
+              </label>
+              {isSpeechSupported && (
+                <button
+                  type="button"
+                  onClick={isListening ? stopListening : startListening}
+                  className={`text-[10px] font-mono px-2 py-0.5 rounded-md flex items-center gap-1 transition-colors cursor-pointer ${
+                    isListening
+                      ? 'bg-red-600 text-white animate-pulse'
+                      : 'bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-neutral-800'
+                  }`}
+                >
+                  {isListening ? (
+                    <>
+                      <MicOff className="w-3 h-3" />
+                      <span>Stop Dictating</span>
+                    </>
+                  ) : (
+                    <>
+                      <Mic className="w-3 h-3 text-neutral-400" />
+                      <span>Voice Dictation</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Notes about today's workout, RPE, or soreness..."
+              placeholder="Notes about today's workout, RPE, or soreness (type or dictate hands-free)..."
               className="w-full bg-black border border-neutral-800 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-white resize-none"
             />
+            {isListening && interimText && (
+              <p className="text-[11px] text-neutral-400 italic mt-1 bg-neutral-900/80 px-2 py-1 rounded border border-neutral-800">
+                "{interimText}"
+              </p>
+            )}
           </div>
 
           {/* Action buttons */}

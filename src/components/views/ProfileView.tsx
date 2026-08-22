@@ -6,6 +6,14 @@ import { ShareStoryModal } from '../modals/ShareStoryModal';
 import { PaymentModal } from '../modals/PaymentModal';
 import { SportSelector } from '../SportSelector';
 import {
+  isNotificationSupported,
+  getNotificationPermission,
+  is6PmReminderEnabled,
+  set6PmReminderEnabled,
+  requestNotificationPermission,
+  sendCheckInNotification,
+} from '../../utils/dailyReminder';
+import {
   User,
   Shield,
   Trophy,
@@ -33,6 +41,8 @@ import {
   X,
   ChevronRight,
   LogOut,
+  Bell,
+  BellOff,
 } from 'lucide-react';
 
 interface ProfileViewProps {
@@ -77,6 +87,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [isEditingStats, setIsEditingStats] = useState(false);
   const [jumpUnit, setJumpUnit] = useState<JumpUnit>(userProfile.preferredJumpUnit || 'in');
   
+  // Notification API status
+  const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(
+    getNotificationPermission
+  );
+  const [is6PmReminderOn, setIs6PmReminderOn] = useState<boolean>(is6PmReminderEnabled);
+  const [testNotifSent, setTestNotifSent] = useState(false);
+  
   // PFP source modal & Delete confirmation modal
   const [showDeletePfpConfirm, setShowDeletePfpConfirm] = useState(false);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -91,9 +108,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       : ['Basketball']
   );
   const [sport, setSport] = useState(userProfile.sport);
-  const [age, setAge] = useState(userProfile.age);
-  const [heightCm, setHeightCm] = useState(userProfile.height);
-  const [weightKg, setWeightKg] = useState(userProfile.weight);
+  const [age, setAge] = useState(String(userProfile.age || 23));
+  const [heightCm, setHeightCm] = useState(String(userProfile.height || 185));
+  const [weightKg, setWeightKg] = useState(String(userProfile.weight || 80));
 
   // Goal Setting state
   const [isEditingGoals, setIsEditingGoals] = useState(false);
@@ -141,17 +158,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     onUpdateProfile({ ...userProfile, unitSystem: newUnits });
   };
 
+  const numHeightCm = parseFloat(heightCm) || 0;
+  const numWeightKg = parseFloat(weightKg) || 0;
+
   const calculatedBmi = userProfile.height > 0
     ? userProfile.weight / ((userProfile.height / 100) ** 2)
     : userProfile.bmi;
 
-  const liveBmi = heightCm > 0
-    ? weightKg / ((heightCm / 100) ** 2)
+  const liveBmi = numHeightCm > 0
+    ? numWeightKg / ((numHeightCm / 100) ** 2)
     : calculatedBmi;
 
   const handleSaveStats = () => {
-    const hM = Number(heightCm) / 100;
-    const computedBmi = hM > 0 ? Number(weightKg) / (hM * hM) : userProfile.bmi;
+    const hM = numHeightCm / 100;
+    const computedBmi = hM > 0 ? numWeightKg / (hM * hM) : userProfile.bmi;
     const isNone = sports.length === 0 || sports.some(s => s.toLowerCase().includes('none') || s.toLowerCase().includes('pure vertical'));
     const finalSports = isNone ? [] : sports;
     const finalSportString = isNone ? 'None (Pure Vertical & Fitness)' : sports.join(', ');
@@ -161,9 +181,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       name,
       sport: finalSportString,
       sports: finalSports,
-      age: Number(age),
-      height: Number(heightCm),
-      weight: Number(weightKg),
+      age: Math.max(1, parseInt(age, 10) || userProfile.age || 23),
+      height: Math.round(numHeightCm) || userProfile.height || 185,
+      weight: Math.round(numWeightKg) || userProfile.weight || 80,
       bmi: Number(computedBmi.toFixed(1)),
     });
     setIsEditingStats(false);
@@ -361,10 +381,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   Age
                 </label>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   value={age}
-                  onChange={(e) => setAge(Number(e.target.value))}
-                  className="w-full bg-black border border-neutral-800 rounded-lg p-1.5 text-white"
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === '' || /^\d+$/.test(val)) {
+                      setAge(val);
+                    }
+                  }}
+                  className="w-full bg-black border border-neutral-800 rounded-lg p-1.5 text-white font-mono text-xs"
                 />
               </div>
               <div>
@@ -372,10 +398,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   Height (cm)
                 </label>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   value={heightCm}
-                  onChange={(e) => setHeightCm(Number(e.target.value))}
-                  className="w-full bg-black border border-neutral-800 rounded-lg p-1.5 text-white"
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                      setHeightCm(val);
+                    }
+                  }}
+                  className="w-full bg-black border border-neutral-800 rounded-lg p-1.5 text-white font-mono text-xs"
                 />
               </div>
               <div>
@@ -383,10 +415,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   Weight (kg)
                 </label>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   value={weightKg}
-                  onChange={(e) => setWeightKg(Number(e.target.value))}
-                  className="w-full bg-black border border-neutral-800 rounded-lg p-1.5 text-white"
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                      setWeightKg(val);
+                    }
+                  }}
+                  className="w-full bg-black border border-neutral-800 rounded-lg p-1.5 text-white font-mono text-xs"
                 />
               </div>
             </div>
@@ -495,6 +533,105 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 }`}
               />
             </button>
+          </div>
+        </div>
+      </div>
+
+      {/* DAILY 6 PM CHECK-IN & VOICE NOTES REMINDERS */}
+      <div className="bg-neutral-950 border border-neutral-850 rounded-2xl p-4 shadow-xl space-y-3">
+        <div className="flex items-center justify-between border-b border-neutral-900 pb-2">
+          <div className="flex items-center gap-2">
+            <Bell className="w-4 h-4 text-white" />
+            <h3 className="text-sm font-bold font-display uppercase tracking-wider text-white">
+              6 PM Daily Check-In & Reminders
+            </h3>
+          </div>
+          <span className="text-[9px] font-mono text-neutral-400">NOTIFICATION API</span>
+        </div>
+
+        <p className="text-xs text-neutral-300 leading-relaxed">
+          Receive an automated reminder prompt at <strong>6:00 PM</strong> if you haven't recorded your jump height, vertical progress, or match goals for the day.
+        </p>
+
+        <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-3 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <span className="text-xs font-bold text-white block">
+                6 PM Jump Reminder
+              </span>
+              <span className="text-[10px] text-neutral-400 block font-mono">
+                Status: {notifPermission === 'granted' ? 'Enabled (Browser Alert)' : notifPermission === 'denied' ? 'Blocked in Browser' : 'Permission Required'}
+              </span>
+            </div>
+
+            {notifPermission === 'granted' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !is6PmReminderOn;
+                  setIs6PmReminderOn(next);
+                  set6PmReminderEnabled(next);
+                }}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  is6PmReminderOn ? 'bg-white' : 'bg-neutral-800'
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full ${
+                    is6PmReminderOn ? 'bg-black translate-x-5' : 'bg-white translate-x-0'
+                  } shadow ring-0 transition duration-200 ease-in-out`}
+                />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await requestNotificationPermission();
+                  setNotifPermission(res);
+                  if (res === 'granted') {
+                    setIs6PmReminderOn(true);
+                    sendCheckInNotification(onOpenRecordJump, true);
+                    setTestNotifSent(true);
+                    setTimeout(() => setTestNotifSent(false), 3000);
+                  }
+                }}
+                className="bg-white hover:bg-neutral-200 text-black text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer shadow-sm transition-all"
+              >
+                Enable
+              </button>
+            )}
+          </div>
+
+          <div className="pt-2 border-t border-neutral-800 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => {
+                if (notifPermission !== 'granted') {
+                  requestNotificationPermission().then((res) => {
+                    setNotifPermission(res);
+                    if (res === 'granted') {
+                      sendCheckInNotification(onOpenRecordJump, true);
+                      setTestNotifSent(true);
+                      setTimeout(() => setTestNotifSent(false), 3000);
+                    }
+                  });
+                } else {
+                  sendCheckInNotification(onOpenRecordJump, true);
+                  setTestNotifSent(true);
+                  setTimeout(() => setTestNotifSent(false), 3000);
+                }
+              }}
+              className="text-[11px] font-mono text-neutral-300 hover:text-white flex items-center gap-1.5 cursor-pointer"
+            >
+              <Zap className="w-3.5 h-3.5 text-white" />
+              <span>Test 6 PM Notification</span>
+            </button>
+
+            {testNotifSent && (
+              <span className="text-[10px] font-mono text-emerald-400 font-bold animate-fadeIn">
+                Notification dispatched ✓
+              </span>
+            )}
           </div>
         </div>
       </div>

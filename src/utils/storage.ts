@@ -8,6 +8,7 @@ const KEYS = {
   HABIT_LOGS: 'jumpforge_habit_logs',
   COMMUNITY_POSTS: 'jumpforge_posts',
   SAVED_POST_IDS: 'jumpforge_saved_post_ids',
+  LIKED_POST_IDS: 'jumpforge_liked_post_ids',
   DELETED_POST_IDS: 'jumpforge_deleted_post_ids',
   WORKOUT_NOTES: 'jumpforge_daily_notes',
   WEEKLY_SCHEDULE: 'jumpforge_weekly_schedule',
@@ -124,18 +125,42 @@ export const addDeletedPostId = (postId: string): void => {
   }
 };
 
+export const loadLikedPostIds = (): string[] => {
+  try {
+    const data = localStorage.getItem(KEYS.LIKED_POST_IDS);
+    if (data) return JSON.parse(data);
+  } catch (e) {
+    console.error('Error loading liked post IDs:', e);
+  }
+  return [];
+};
+
+export const saveLikedPostIds = (ids: string[]): void => {
+  try {
+    localStorage.setItem(KEYS.LIKED_POST_IDS, JSON.stringify(ids));
+  } catch (e) {
+    console.error('Error saving liked post IDs:', e);
+  }
+};
+
 export const loadPosts = (): CommunityPost[] => {
   try {
     const deletedIds = loadDeletedPostIds();
+    const likedIds = loadLikedPostIds();
     const data = localStorage.getItem(KEYS.COMMUNITY_POSTS);
     if (data) {
       const parsed = JSON.parse(data);
       // Filter out legacy mock posts & deleted posts
-      const cleaned = parsed.filter(
-        (p: CommunityPost) =>
-          !['p-achievement-featured', 'p1', 'p2'].includes(p.id) &&
-          !deletedIds.includes(p.id)
-      );
+      const cleaned = parsed
+        .filter(
+          (p: CommunityPost) =>
+            !['sample-post-1', 'sample-post-2', 'p-achievement-featured', 'p1', 'p2'].includes(p.id) &&
+            !deletedIds.includes(p.id)
+        )
+        .map((p: CommunityPost) => ({
+          ...p,
+          likedByMe: likedIds.includes(p.id),
+        }));
       if (cleaned.length !== parsed.length) {
         savePosts(cleaned);
       }
@@ -144,7 +169,7 @@ export const loadPosts = (): CommunityPost[] => {
   } catch (e) {
     console.error('Error loading community posts:', e);
   }
-  return initialPosts;
+  return [];
 };
 
 export const savePosts = (posts: CommunityPost[]): void => {

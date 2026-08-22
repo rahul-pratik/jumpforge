@@ -22,10 +22,24 @@ export const Onboarding: React.FC<OnboardingProps> = ({
 
   // Form State
   const [name, setName] = useState<string>(initialProfile.name || '');
-  const [age, setAge] = useState<number>(initialProfile.age || 22);
-  const [heightCm, setHeightCm] = useState<number>(initialProfile.height || 185); // cm or inches
-  const [weightKg, setWeightKg] = useState<number>(initialProfile.weight || 80);  // kg or lbs
   const [unitSystem, setUnitSystem] = useState<'metric' | 'imperial'>('imperial');
+  const [age, setAge] = useState<string>(
+    initialProfile.age ? String(initialProfile.age) : '23'
+  );
+  const [height, setHeight] = useState<string>(
+    initialProfile.height
+      ? unitSystem === 'imperial'
+        ? String(Math.round(initialProfile.height / 2.54))
+        : String(initialProfile.height)
+      : '74'
+  );
+  const [weight, setWeight] = useState<string>(
+    initialProfile.weight
+      ? unitSystem === 'imperial'
+        ? String(Math.round(initialProfile.weight / 0.453592))
+        : String(initialProfile.weight)
+      : '185'
+  );
   const [sports, setSports] = useState<string[]>(
     initialProfile.sports && initialProfile.sports.length > 0
       ? initialProfile.sports
@@ -50,10 +64,25 @@ export const Onboarding: React.FC<OnboardingProps> = ({
   const [baselineRunningHoriz, setBaselineRunningHoriz] = useState<string>('118.0');
 
   // Calculated BMI
-  // If imperial, convert height ft/in or total inches to cm, lbs to kg
-  const heightInCm = unitSystem === 'imperial' ? heightCm * 2.54 : heightCm;
-  const weightInKg = unitSystem === 'imperial' ? weightKg * 0.453592 : weightKg;
+  const numHeight = parseFloat(height) || 0;
+  const numWeight = parseFloat(weight) || 0;
+  const heightInCm = unitSystem === 'imperial' ? numHeight * 2.54 : numHeight;
+  const weightInKg = unitSystem === 'imperial' ? numWeight * 0.453592 : numWeight;
   const calculatedBmi = calculateBMI(heightInCm, weightInKg);
+
+  const handleUnitSystemToggle = (newSystem: 'metric' | 'imperial') => {
+    if (newSystem === unitSystem) return;
+    const curH = parseFloat(height) || 0;
+    const curW = parseFloat(weight) || 0;
+    if (newSystem === 'metric') {
+      setHeight(curH > 0 ? String(Math.round(curH * 2.54)) : '188');
+      setWeight(curW > 0 ? String(Math.round(curW * 0.453592)) : '84');
+    } else {
+      setHeight(curH > 0 ? String(Math.round(curH / 2.54)) : '74');
+      setWeight(curW > 0 ? String(Math.round(curW / 0.453592)) : '185');
+    }
+    setUnitSystem(newSystem);
+  };
 
   const toggleMetric = (metric: JumpMetricType) => {
     if (selectedMetrics.includes(metric)) {
@@ -70,16 +99,18 @@ export const Onboarding: React.FC<OnboardingProps> = ({
     const finalSports = isNone ? [] : sports;
     const finalSportString = isNone ? 'None (Pure Vertical & Fitness)' : sports.join(', ');
 
+    const parsedAge = Math.max(1, parseInt(age, 10) || 23);
+
     const finalProfile: UserProfile = {
       ...initialProfile,
       name: name.trim() || 'Athlete',
-      age: Number(age),
-      height: Math.round(heightInCm),
-      weight: Math.round(weightInKg),
+      age: parsedAge,
+      height: Math.round(heightInCm) || 185,
+      weight: Math.round(weightInKg) || 80,
       sport: finalSportString,
       sports: finalSports,
       experienceLevel,
-      bmi: calculatedBmi,
+      bmi: calculatedBmi > 0 ? calculatedBmi : 23.5,
       unitSystem,
       selectedMetrics,
       subscriptionStatus: initialProfile.subscriptionStatus || 'Free Tier',
@@ -186,7 +217,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
             <div className="flex items-center justify-between p-1 bg-neutral-900 border border-neutral-800 rounded-lg text-xs font-medium">
               <button
                 type="button"
-                onClick={() => setUnitSystem('imperial')}
+                onClick={() => handleUnitSystemToggle('imperial')}
                 className={`flex-1 py-1.5 rounded-md text-center transition-all ${
                   unitSystem === 'imperial' ? 'bg-white text-black font-semibold' : 'text-neutral-400'
                 }`}
@@ -195,7 +226,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setUnitSystem('metric')}
+                onClick={() => handleUnitSystemToggle('metric')}
                 className={`flex-1 py-1.5 rounded-md text-center transition-all ${
                   unitSystem === 'metric' ? 'bg-white text-black font-semibold' : 'text-neutral-400'
                 }`}
@@ -224,10 +255,17 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                     Age
                   </label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     value={age}
-                    onChange={(e) => setAge(Number(e.target.value))}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white transition-colors"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === '' || /^\d+$/.test(val)) {
+                        setAge(val);
+                      }
+                    }}
+                    placeholder="23"
+                    className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white transition-colors font-mono"
                   />
                 </div>
               </div>
@@ -259,15 +297,21 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                     Height ({unitSystem === 'imperial' ? 'inches' : 'cm'})
                   </label>
                   <input
-                    type="number"
-                    value={heightCm}
-                    onChange={(e) => setHeightCm(Number(e.target.value))}
+                    type="text"
+                    inputMode="decimal"
+                    value={height}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                        setHeight(val);
+                      }
+                    }}
                     placeholder={unitSystem === 'imperial' ? '74 (6 ft 2 in)' : '188'}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white transition-colors"
+                    className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white transition-colors font-mono"
                   />
-                  {unitSystem === 'imperial' && heightCm > 0 && (
+                  {unitSystem === 'imperial' && numHeight > 0 && (
                     <span className="text-[10px] text-neutral-400 mt-0.5 block font-mono">
-                      ≈ {Math.floor(heightCm / 12)} ft {heightCm % 12} in
+                      ≈ {Math.floor(numHeight / 12)} ft {Math.round(numHeight % 12)} in
                     </span>
                   )}
                 </div>
@@ -276,11 +320,17 @@ export const Onboarding: React.FC<OnboardingProps> = ({
                     Weight ({unitSystem === 'imperial' ? 'lbs' : 'kg'})
                   </label>
                   <input
-                    type="number"
-                    value={weightKg}
-                    onChange={(e) => setWeightKg(Number(e.target.value))}
+                    type="text"
+                    inputMode="decimal"
+                    value={weight}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                        setWeight(val);
+                      }
+                    }}
                     placeholder={unitSystem === 'imperial' ? '185' : '84'}
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white transition-colors"
+                    className="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white transition-colors font-mono"
                   />
                 </div>
               </div>
