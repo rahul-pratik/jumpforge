@@ -83,6 +83,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   // Stats edit form
   const [name, setName] = useState(userProfile.name);
+  const [sports, setSports] = useState<string[]>(
+    userProfile.sports && userProfile.sports.length > 0
+      ? userProfile.sports
+      : userProfile.sport
+      ? userProfile.sport.split(',').map((s) => s.trim()).filter(Boolean)
+      : ['Basketball']
+  );
   const [sport, setSport] = useState(userProfile.sport);
   const [age, setAge] = useState(userProfile.age);
   const [heightCm, setHeightCm] = useState(userProfile.height);
@@ -145,10 +152,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const handleSaveStats = () => {
     const hM = Number(heightCm) / 100;
     const computedBmi = hM > 0 ? Number(weightKg) / (hM * hM) : userProfile.bmi;
+    const isNone = sports.length === 0 || sports.some(s => s.toLowerCase().includes('none') || s.toLowerCase().includes('pure vertical'));
+    const finalSports = isNone ? [] : sports;
+    const finalSportString = isNone ? 'None (Pure Vertical & Fitness)' : sports.join(', ');
+
     onUpdateProfile({
       ...userProfile,
       name,
-      sport,
+      sport: finalSportString,
+      sports: finalSports,
       age: Number(age),
       height: Number(heightCm),
       weight: Number(weightKg),
@@ -329,9 +341,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
             <div>
               <label className="text-[10px] font-mono text-neutral-400 block mb-1">
-                Primary Sport
+                Selected Sport(s)
               </label>
               <SportSelector
+                selectedSports={sports}
+                onSelectSports={(selectedList) => {
+                  setSports(selectedList);
+                  setSport(selectedList.join(', '));
+                }}
                 selectedSport={sport}
                 onSelectSport={(selectedSportName) => setSport(selectedSportName)}
                 compact={true}

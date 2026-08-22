@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { UserProfile, isPremiumUser, ExerciseItem } from '../../type';
 import { EXERCISE_CATALOG, ExerciseCatalogItem } from '../../data/exerciseCatalog';
-import { getSportProfile, createExerciseFromSportDrill } from '../../utils/sportSuggestions';
 import { BookOpen, Search, Flame, Lock, Check, Plus, ShieldCheck, Sparkles, Zap, Target } from 'lucide-react';
 
 interface CatalogViewProps {
@@ -20,12 +19,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const [addedIds, setAddedIds] = useState<Record<string, boolean>>({});
 
   const isPremium = isPremiumUser(userProfile);
-  const sportProfile = getSportProfile(userProfile.sport);
-  const sportCategoryName = `${sportProfile.displayName} Drills`;
 
   const categories = [
     'All',
-    sportCategoryName,
     'Warmup & Potentiation',
     'Plyometrics',
     'Lower Power',
@@ -33,29 +29,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     'Jump Testing',
   ];
 
-  // Convert sport drills to Catalog format
-  const sportCatalogItems: ExerciseCatalogItem[] = sportProfile.sportDrills.map((drill, idx) => ({
-    id: `sport-drill-${sportProfile.displayName.toLowerCase().replace(/\s+/g, '-')}-${idx}`,
-    name: drill.name,
-    category: 'Plyometrics',
-    subCategory: `${sportProfile.displayName} Specific`,
-    difficulty: 'Intermediate',
-    equipment: drill.equipment,
-    targetMuscles: ['Calves', 'Quadriceps', 'Glutes', 'Ankles'],
-    benefits: ['Enhanced Rate of Force Development', 'Game-specific vertical transfer', 'Penultimate foot plant stability'],
-    defSets: drill.sets,
-    defReps: drill.reps,
-    procedure: drill.procedure,
-    proTip: drill.proTip,
-    isPremium: false,
-  }));
-
-  const combinedCatalog = [...sportCatalogItems, ...EXERCISE_CATALOG];
-
-  const filteredCatalog = combinedCatalog.filter((item) => {
+  const filteredCatalog = EXERCISE_CATALOG.filter((item) => {
     const matchesCategory =
-      selectedCategory === 'All' ||
-      (selectedCategory === sportCategoryName ? item.subCategory.includes(sportProfile.displayName) : item.category === selectedCategory);
+      selectedCategory === 'All' || item.category === selectedCategory;
     const matchesSearch =
       item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.targetMuscles.some((m) => m.toLowerCase().includes(searchQuery.toLowerCase())) ||

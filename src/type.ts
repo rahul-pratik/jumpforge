@@ -21,6 +21,7 @@ export interface UserProfile {
   height: number; // store standard in cm internally or display converted
   weight: number; // store standard in kg internally or display converted
   sport: string;
+  sports?: string[]; // array of user's chosen sports (or empty for none)
   experienceLevel: ExperienceLevel;
   bmi: number;
   unitSystem: UnitSystem;

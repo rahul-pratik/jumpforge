@@ -9,6 +9,14 @@ export interface SportOption {
 
 export const SPORTS_LIST: SportOption[] = [
   {
+    id: 'none_fitness',
+    name: 'None (Pure Vertical & Fitness)',
+    category: 'Track & Gym',
+    icon: '⚡',
+    description: 'No specific sport — pure focus on maximal vertical jump, speed & athletic power',
+    primaryMetric: 'standingVert',
+  },
+  {
     id: 'basketball',
     name: 'Basketball',
     category: 'Court',

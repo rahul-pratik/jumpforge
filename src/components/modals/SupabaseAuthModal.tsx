@@ -14,6 +14,8 @@ import {
   ArrowRight,
   ShieldCheck,
   Send,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   getSupabase,
@@ -44,6 +46,7 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
   // Form Fields
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [athleteName, setAthleteName] = useState('');
   const [phone, setPhone] = useState('');
   const [phoneOtp, setPhoneOtp] = useState('');
@@ -455,15 +458,29 @@ export const SupabaseAuthModal: React.FC<SupabaseAuthModalProps> = ({
                     <label className="text-[11px] font-mono uppercase tracking-wider text-neutral-300">
                       Password
                     </label>
-                    <input
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••••••"
-                      required
-                      minLength={6}
-                      className="w-full bg-neutral-900 border border-neutral-800 focus:border-white text-white text-xs p-2.5 rounded-xl outline-none font-mono"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••••••"
+                        required
+                        minLength={6}
+                        className="w-full bg-neutral-900 border border-neutral-800 focus:border-white text-white text-xs p-2.5 pr-9 rounded-xl outline-none font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white p-0.5 rounded cursor-pointer"
+                        title={showPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showPassword ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                 )}
 

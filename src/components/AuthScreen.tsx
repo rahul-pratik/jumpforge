@@ -13,6 +13,8 @@ import {
   UserPlus,
   LogIn,
   ArrowLeft,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   getSupabase,
@@ -36,6 +38,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated, onBackT
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   // Check for active session on load
   useEffect(() => {
@@ -267,13 +270,25 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated, onBackT
               </label>
               <div className="relative">
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
                   required
-                  className="w-full bg-neutral-900 border border-neutral-800 focus:border-white text-white text-xs p-3 rounded-xl outline-none font-mono transition-colors"
+                  className="w-full bg-neutral-900 border border-neutral-800 focus:border-white text-white text-xs p-3 pr-10 rounded-xl outline-none font-mono transition-colors"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white p-0.5 rounded cursor-pointer transition-colors"
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
               </div>
             </div>
 

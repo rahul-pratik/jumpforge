@@ -26,6 +26,13 @@ export const Onboarding: React.FC<OnboardingProps> = ({
   const [heightCm, setHeightCm] = useState<number>(initialProfile.height || 185); // cm or inches
   const [weightKg, setWeightKg] = useState<number>(initialProfile.weight || 80);  // kg or lbs
   const [unitSystem, setUnitSystem] = useState<'metric' | 'imperial'>('imperial');
+  const [sports, setSports] = useState<string[]>(
+    initialProfile.sports && initialProfile.sports.length > 0
+      ? initialProfile.sports
+      : initialProfile.sport
+      ? initialProfile.sport.split(',').map((s) => s.trim()).filter(Boolean)
+      : ['Basketball']
+  );
   const [sport, setSport] = useState<string>(initialProfile.sport || 'Basketball');
   const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>('Intermediate');
 
@@ -59,13 +66,18 @@ export const Onboarding: React.FC<OnboardingProps> = ({
   };
 
   const handleFinish = () => {
+    const isNone = sports.length === 0 || sports.some(s => s.toLowerCase().includes('none') || s.toLowerCase().includes('pure vertical'));
+    const finalSports = isNone ? [] : sports;
+    const finalSportString = isNone ? 'None (Pure Vertical & Fitness)' : sports.join(', ');
+
     const finalProfile: UserProfile = {
       ...initialProfile,
       name: name.trim() || 'Athlete',
       age: Number(age),
       height: Math.round(heightInCm),
       weight: Math.round(weightInKg),
-      sport: sport.trim() || 'Multisport',
+      sport: finalSportString,
+      sports: finalSports,
       experienceLevel,
       bmi: calculatedBmi,
       unitSystem,
@@ -224,13 +236,18 @@ export const Onboarding: React.FC<OnboardingProps> = ({
               <div className="space-y-1.5 pt-1">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-semibold text-neutral-300 uppercase tracking-wider">
-                    Select Your Sport
+                    Select Your Sport(s) or None
                   </label>
                   <span className="text-[10px] font-mono text-neutral-400">
-                    Structured athletic list
+                    Pick 1+, or None
                   </span>
                 </div>
                 <SportSelector
+                  selectedSports={sports}
+                  onSelectSports={(selectedList) => {
+                    setSports(selectedList);
+                    setSport(selectedList.join(', '));
+                  }}
                   selectedSport={sport}
                   onSelectSport={(selectedSportName) => setSport(selectedSportName)}
                 />

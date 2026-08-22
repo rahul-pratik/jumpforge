@@ -1,42 +1,36 @@
-import React, { useState, useEffect } from 'react';
-import { UserProfile, ExerciseItem } from '../type';
+import React, { useState } from 'react';
+import { UserProfile } from '../type';
 import {
-  getSportProfile,
+  getSportProfiles,
   SportMatchGoal,
   loadSportGoalsStatus,
   saveSportGoalsStatus,
-  createExerciseFromSportDrill,
 } from '../utils/sportSuggestions';
 import {
-  Trophy,
+  Target,
   CheckCircle2,
   Circle,
-  Plus,
   Sparkles,
+  Zap,
   ChevronDown,
   ChevronUp,
-  Dumbbell,
-  Target,
-  Flame,
-  Zap,
-  Info,
-  RefreshCw,
   PlusCircle,
-  Award,
+  X,
 } from 'lucide-react';
 
 interface SportSuggestionsCardProps {
   userProfile: UserProfile;
-  onAddExerciseToDaily?: (exerciseItem: ExerciseItem) => void;
+  onAddExerciseToDaily?: (exerciseItem: any) => void;
   onOpenScheduleTab?: () => void;
 }
 
 export const SportSuggestionsCard: React.FC<SportSuggestionsCardProps> = ({
   userProfile,
-  onAddExerciseToDaily,
-  onOpenScheduleTab,
 }) => {
-  const sportProfile = getSportProfile(userProfile.sport);
+  const sportProfiles = getSportProfiles(userProfile.sports || userProfile.sport);
+
+  // Collect the 2 goals for each sport
+  const baseGoals: SportMatchGoal[] = sportProfiles.flatMap((p) => p.matchGoals);
 
   // Completion statuses
   const [completedStatus, setCompletedStatus] = useState<Record<string, boolean>>(loadSportGoalsStatus);
@@ -53,7 +47,7 @@ export const SportSuggestionsCard: React.FC<SportSuggestionsCardProps> = ({
   // Custom goals added by user
   const [customGoals, setCustomGoals] = useState<SportMatchGoal[]>(() => {
     try {
-      const data = localStorage.getItem(`jumpforge_custom_goals_${userProfile.sport.toLowerCase().replace(/\s+/g, '_')}`);
+      const data = localStorage.getItem(`jumpforge_custom_goals_${userProfile.sport.toLowerCase().replace(/[\s,]+/g, '_')}`);
       if (data) return JSON.parse(data);
     } catch (e) {
       console.error(e);
@@ -70,12 +64,6 @@ export const SportSuggestionsCard: React.FC<SportSuggestionsCardProps> = ({
   const [customTarget, setCustomTarget] = useState<number>(2);
   const [customUnit, setCustomUnit] = useState('times');
   const [customCategory, setCustomCategory] = useState<'Match Objective' | 'In-Game Skill' | 'Aerial Duel' | 'Explosive Action' | 'Scoring Play'>('Scoring Play');
-
-  // Sport drill added feedback
-  const [drillAddedName, setDrillAddedName] = useState<string | null>(null);
-
-  // Active tab inside card (Match Goals vs Sport Drills)
-  const [activeTab, setActiveTab] = useState<'goals' | 'drills'>('goals');
 
   // Save completion status
   const handleToggleGoal = (goalId: string, targetCount?: number) => {
@@ -118,8 +106,9 @@ export const SportSuggestionsCard: React.FC<SportSuggestionsCardProps> = ({
     const newGoal: SportMatchGoal = {
       id: `custom-goal-${Date.now()}`,
       sport: userProfile.sport,
+      sportIcon: '⚡',
       title: customTitle.trim(),
-      description: `Custom in-game target for ${userProfile.sport} match performance.`,
+      description: `Custom in-game target for ${userProfile.sport} performance.`,
       category: customCategory,
       targetCount: customTarget > 0 ? customTarget : undefined,
       unit: customUnit.trim() || 'reps',
@@ -132,7 +121,7 @@ export const SportSuggestionsCard: React.FC<SportSuggestionsCardProps> = ({
     const updated = [newGoal, ...customGoals];
     setCustomGoals(updated);
     localStorage.setItem(
-      `jumpforge_custom_goals_${userProfile.sport.toLowerCase().replace(/\s+/g, '_')}`,
+      `jumpforge_custom_goals_${userProfile.sport.toLowerCase().replace(/[\s,]+/g, '_')}`,
       JSON.stringify(updated)
     );
 
@@ -140,402 +129,378 @@ export const SportSuggestionsCard: React.FC<SportSuggestionsCardProps> = ({
     setShowAddGoalModal(false);
   };
 
-  const handleAddDrillToRoutine = (drill: typeof sportProfile.sportDrills[0]) => {
-    if (onAddExerciseToDaily) {
-      const exerciseItem = createExerciseFromSportDrill(drill);
-      onAddExerciseToDaily(exerciseItem);
-      setDrillAddedName(drill.name);
-      setTimeout(() => setDrillAddedName(null), 2500);
-    }
-  };
-
-  const allGoals = [...customGoals, ...sportProfile.matchGoals];
+  const allGoals = [...customGoals, ...baseGoals];
   const completedCount = allGoals.filter((g) => completedStatus[g.id]).length;
   const progressPercent = allGoals.length > 0 ? Math.round((completedCount / allGoals.length) * 100) : 0;
+
+  const isMultiSport = sportProfiles.length > 1;
 
   return (
     <div className="bg-neutral-950 border border-neutral-850 rounded-2xl p-4 shadow-xl space-y-3.5 relative overflow-hidden">
       {/* Background Subtle Sport Watermark */}
       <div className="absolute -right-3 -top-3 text-5xl opacity-10 pointer-events-none select-none">
-        {sportProfile.icon}
+        {sportProfiles[0]?.icon || '⚡'}
       </div>
 
       {/* Header */}
       <div className="flex items-center justify-between border-b border-neutral-900 pb-3">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-white text-black flex items-center justify-center font-bold text-base shadow-sm">
-            <span>{sportProfile.icon}</span>
+            <span>{sportProfiles[0]?.icon || '⚡'}</span>
           </div>
           <div>
             <div className="flex items-center gap-1.5">
               <span className="text-[10px] font-mono font-bold text-white uppercase tracking-wider">
-                {sportProfile.displayName.toUpperCase()} MATCH OBJECTIVES
+                {isMultiSport
+                  ? `${sportProfiles.length} SPORTS • 2 GOALS EACH`
+                  : `${sportProfiles[0]?.displayName.toUpperCase()} GOALS`}
               </span>
               <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-neutral-900 border border-neutral-800 text-neutral-300">
-                In-Game Skills
+                In-Game Objectives
               </span>
             </div>
             <h2 className="text-sm font-bold font-display text-white mt-0.5">
-              Suggestions & Sport Challenges
+              Today's Match & Athletic Goals
             </h2>
           </div>
         </div>
 
-        {/* Tab Switcher: Match Goals vs Sport Drills */}
-        <div className="flex items-center bg-neutral-900 border border-neutral-800 rounded-lg p-0.5 text-[10px] font-mono">
-          <button
-            type="button"
-            onClick={() => setActiveTab('goals')}
-            className={`px-2 py-1 rounded transition-colors font-bold cursor-pointer flex items-center gap-1 ${
-              activeTab === 'goals' ? 'bg-white text-black' : 'text-neutral-400 hover:text-white'
-            }`}
-          >
-            <Target className="w-3 h-3" />
-            <span>Match Goals</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('drills')}
-            className={`px-2 py-1 rounded transition-colors font-bold cursor-pointer flex items-center gap-1 ${
-              activeTab === 'drills' ? 'bg-white text-black' : 'text-neutral-400 hover:text-white'
-            }`}
-          >
-            <Dumbbell className="w-3 h-3" />
-            <span>Drills</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setShowAddGoalModal(true)}
+          className="text-[11px] font-mono text-neutral-400 hover:text-white bg-neutral-900 border border-neutral-800 hover:border-neutral-700 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+        >
+          <PlusCircle className="w-3.5 h-3.5" />
+          <span>Add Goal</span>
+        </button>
       </div>
 
       {/* Overview Banner / Stats */}
-      {activeTab === 'goals' ? (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-[11px] text-neutral-300">
-              Today's in-game objectives for <strong className="text-white">{userProfile.sport}</strong>
-            </span>
-            <span className="text-[11px] font-mono font-bold text-white">
-              {completedCount} / {allGoals.length} Completed ({progressPercent}%)
-            </span>
-          </div>
-
-          {/* Progress Bar */}
-          <div className="w-full bg-neutral-900 rounded-full h-1.5 overflow-hidden border border-neutral-800">
-            <div
-              className="bg-white h-full transition-all duration-500 rounded-full"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-[11px] text-neutral-300 truncate max-w-[200px]">
+            Targeting <strong className="text-white">{userProfile.sport}</strong>
+          </span>
+          <span className="text-[11px] font-mono font-bold text-white">
+            {completedCount} / {allGoals.length} Completed ({progressPercent}%)
+          </span>
         </div>
-      ) : (
-        <p className="text-xs text-neutral-400">
-          Explosive sport-specific biomechanics drills tailored for <strong className="text-white">{userProfile.sport}</strong>. Add them straight into your daily workout routine.
-        </p>
-      )}
 
-      {/* Notification if drill added */}
-      {drillAddedName && (
-        <div className="bg-white text-black rounded-xl p-2.5 flex items-center justify-between text-xs font-semibold animate-fadeIn shadow-lg">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-black stroke-[2.5]" />
-            <span>Added "{drillAddedName}" to today's workout!</span>
-          </div>
-          {onOpenScheduleTab && (
-            <button
-              onClick={onOpenScheduleTab}
-              className="text-[10px] font-bold font-mono underline hover:opacity-80"
-            >
-              View
-            </button>
-          )}
+        {/* Progress Bar */}
+        <div className="w-full bg-neutral-900 rounded-full h-1.5 overflow-hidden border border-neutral-800">
+          <div
+            className="bg-white h-full transition-all duration-500 rounded-full"
+            style={{ width: `${progressPercent}%` }}
+          />
         </div>
-      )}
+      </div>
 
-      {/* Tab Content: Match Goals */}
-      {activeTab === 'goals' && (
-        <div className="space-y-2">
-          {allGoals.map((goal) => {
-            const isCompleted = !!completedStatus[goal.id];
-            const currentCount = goalCounts[goal.id] ?? (isCompleted ? (goal.targetCount || 1) : 0);
-            const isExpanded = expandedGoalId === goal.id;
+      {/* Goals List (2 goals per sport) */}
+      <div className="space-y-3">
+        {sportProfiles.map((profile) => {
+          const profileGoals = profile.matchGoals;
 
-            return (
-              <div
-                key={goal.id}
-                className={`border rounded-xl p-3 transition-all ${
-                  isCompleted
-                    ? 'bg-neutral-900/40 border-neutral-800 opacity-90'
-                    : 'bg-neutral-900/80 hover:bg-neutral-900 border-neutral-800'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleGoal(goal.id, goal.targetCount)}
-                    className="mt-0.5 flex-shrink-0 cursor-pointer focus:outline-none"
-                  >
-                    {isCompleted ? (
-                      <CheckCircle2 className="w-4 h-4 text-white fill-white stroke-[2.5]" />
-                    ) : (
-                      <Circle className="w-4 h-4 text-neutral-500 hover:text-neutral-300 transition-colors" />
-                    )}
-                  </button>
+          return (
+            <div key={profile.sportKey} className="space-y-2">
+              {isMultiSport && (
+                <div className="flex items-center gap-1.5 pt-1">
+                  <span className="text-xs">{profile.icon}</span>
+                  <span className="text-[11px] font-bold font-display uppercase tracking-wider text-neutral-300">
+                    {profile.displayName} (2 Goals)
+                  </span>
+                </div>
+              )}
 
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded uppercase tracking-wider ${
-                        goal.category === 'Scoring Play'
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                          : goal.category === 'Aerial Duel'
-                          ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
-                          : 'bg-neutral-800 text-neutral-300 border border-neutral-700'
-                      }`}>
-                        {goal.category}
-                      </span>
-                      {goal.isCustom && (
-                        <span className="text-[9px] font-mono bg-purple-500/20 text-purple-300 border border-purple-500/30 px-1.5 py-0.2 rounded">
-                          Custom
-                        </span>
-                      )}
+              <div className="space-y-2">
+                {profileGoals.map((goal) => {
+                  const isCompleted = !!completedStatus[goal.id];
+                  const currentCount = goalCounts[goal.id] ?? (isCompleted ? (goal.targetCount || 1) : 0);
+                  const isExpanded = expandedGoalId === goal.id;
+
+                  return (
+                    <div
+                      key={goal.id}
+                      className={`border rounded-xl p-3 transition-all ${
+                        isCompleted
+                          ? 'bg-neutral-900/40 border-neutral-800 opacity-85'
+                          : 'bg-neutral-900/80 hover:bg-neutral-900 border-neutral-800'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleGoal(goal.id, goal.targetCount)}
+                          className="mt-0.5 flex-shrink-0 cursor-pointer focus:outline-none"
+                        >
+                          {isCompleted ? (
+                            <CheckCircle2 className="w-4 h-4 text-white fill-white stroke-[2.5]" />
+                          ) : (
+                            <Circle className="w-4 h-4 text-neutral-500 hover:text-neutral-300 transition-colors" />
+                          )}
+                        </button>
+
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded uppercase tracking-wider ${
+                              goal.category === 'Scoring Play'
+                                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                : goal.category === 'Aerial Duel'
+                                ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
+                                : 'bg-neutral-800 text-neutral-300 border border-neutral-700'
+                            }`}>
+                              {goal.category}
+                            </span>
+                            {goal.sportIcon && !isMultiSport && (
+                              <span className="text-[10px]">{goal.sportIcon}</span>
+                            )}
+                          </div>
+
+                          <h3 className={`text-xs font-bold font-display mt-1 ${
+                            isCompleted ? 'text-neutral-400 line-through' : 'text-white'
+                          }`}>
+                            {goal.title}
+                          </h3>
+                          <p className="text-[11px] text-neutral-400 mt-0.5 leading-snug">
+                            {goal.description}
+                          </p>
+
+                          {/* Interactive Count Controls if Target exists */}
+                          {goal.targetCount && (
+                            <div className="mt-2 flex items-center gap-2 pt-1 border-t border-neutral-850">
+                              <span className="text-[10px] font-mono text-neutral-400">
+                                Count:
+                              </span>
+                              <div className="flex items-center bg-black border border-neutral-800 rounded-lg px-1.5 py-0.5 text-[11px] font-mono font-bold text-white gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleIncrementCount(goal, -1)}
+                                  className="text-neutral-400 hover:text-white px-1 font-bold cursor-pointer"
+                                >
+                                  -
+                                </button>
+                                <span className={currentCount >= goal.targetCount ? 'text-white font-extrabold' : 'text-neutral-300'}>
+                                  {currentCount} / {goal.targetCount} {goal.unit || 'reps'}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleIncrementCount(goal, 1)}
+                                  className="text-neutral-400 hover:text-white px-1 font-bold cursor-pointer"
+                                >
+                                  +
+                                </button>
+                              </div>
+
+                              {currentCount >= goal.targetCount && (
+                                <span className="text-[10px] font-bold font-mono text-white flex items-center gap-0.5">
+                                  <Sparkles className="w-3 h-3 fill-white text-white" />
+                                  Target Met!
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Pro Tip Expandable */}
+                          {isExpanded && (
+                            <div className="mt-2.5 pt-2 border-t border-neutral-800/80 space-y-1 text-[11px] animate-fadeIn">
+                              <div className="bg-black/60 rounded-lg p-2 border border-neutral-850">
+                                <div className="flex items-center gap-1 text-neutral-300 font-bold text-[10px] uppercase font-mono mb-0.5">
+                                  <Zap className="w-3 h-3 text-white fill-white" />
+                                  <span>Biomechanics Pro-Tip</span>
+                                </div>
+                                <p className="text-neutral-300 leading-relaxed text-[11px]">
+                                  {goal.proTip}
+                                </p>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Expand Details Trigger */}
+                        <button
+                          type="button"
+                          onClick={() => setExpandedGoalId(isExpanded ? null : goal.id)}
+                          className="text-neutral-500 hover:text-white p-1 rounded-lg hover:bg-neutral-800/50 transition-colors cursor-pointer"
+                          title="View Pro-Tip"
+                        >
+                          {isExpanded ? (
+                            <ChevronUp className="w-3.5 h-3.5" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
                     </div>
-
-                    <h3 className={`text-xs font-bold font-display mt-1 ${
-                      isCompleted ? 'text-neutral-400 line-through' : 'text-white'
-                    }`}>
-                      {goal.title}
-                    </h3>
-                    <p className="text-[11px] text-neutral-400 mt-0.5 leading-snug">
-                      {goal.description}
-                    </p>
-
-                    {/* Interactive Count Controls if Target exists */}
-                    {goal.targetCount && (
-                      <div className="mt-2 flex items-center gap-2 pt-1 border-t border-neutral-850">
-                        <span className="text-[10px] font-mono text-neutral-400">
-                          Match Progress:
-                        </span>
-                        <div className="flex items-center bg-black border border-neutral-800 rounded-lg px-1.5 py-0.5 text-[11px] font-mono font-bold text-white gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleIncrementCount(goal, -1)}
-                            className="text-neutral-400 hover:text-white px-1 font-bold cursor-pointer"
-                          >
-                            -
-                          </button>
-                          <span className={currentCount >= goal.targetCount ? 'text-white font-extrabold' : 'text-neutral-300'}>
-                            {currentCount} / {goal.targetCount} {goal.unit || 'reps'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleIncrementCount(goal, 1)}
-                            className="text-neutral-400 hover:text-white px-1 font-bold cursor-pointer"
-                          >
-                            +
-                          </button>
-                        </div>
-
-                        {currentCount >= goal.targetCount && (
-                          <span className="text-[10px] font-bold font-mono text-white flex items-center gap-0.5">
-                            <Sparkles className="w-3 h-3 fill-white text-white" />
-                            Target Met!
-                          </span>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Pro Tip & Suggested Warm-up Drill Expandable */}
-                    {isExpanded && (
-                      <div className="mt-2.5 pt-2 border-t border-neutral-800/80 space-y-1.5 text-[11px] animate-fadeIn">
-                        <div className="bg-black/60 rounded-lg p-2 border border-neutral-850">
-                          <div className="flex items-center gap-1 text-neutral-300 font-bold text-[10px] uppercase font-mono mb-0.5">
-                            <Zap className="w-3 h-3 text-white fill-white" />
-                            <span>Execution Pro-Tip:</span>
-                          </div>
-                          <p className="text-neutral-300 text-[11px] leading-relaxed">
-                            {goal.proTip}
-                          </p>
-                        </div>
-
-                        <div className="bg-black/60 rounded-lg p-2 border border-neutral-850">
-                          <div className="flex items-center gap-1 text-neutral-300 font-bold text-[10px] uppercase font-mono mb-0.5">
-                            <Flame className="w-3 h-3 text-white fill-white" />
-                            <span>Recommended Preparation Drill:</span>
-                          </div>
-                          <p className="text-neutral-300 text-[11px] leading-relaxed">
-                            {goal.suggestedDrill}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Expand button */}
-                  <button
-                    type="button"
-                    onClick={() => setExpandedGoalId(isExpanded ? null : goal.id)}
-                    className="text-neutral-500 hover:text-neutral-300 p-1 transition-colors cursor-pointer"
-                    title={isExpanded ? 'Hide Pro Tip' : 'Show Pro Tip & Drill'}
-                  >
-                    {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-
-          {/* Action Row: Add Custom Goal */}
-          <div className="pt-1 flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => setShowAddGoalModal(true)}
-              className="flex-1 py-2 bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 hover:border-neutral-700 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Custom Match Goal</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Tab Content: Sport Drills Library */}
-      {activeTab === 'drills' && (
-        <div className="space-y-2">
-          {sportProfile.sportDrills.map((drill, idx) => (
-            <div
-              key={idx}
-              className="bg-neutral-900/70 border border-neutral-800 rounded-xl p-3 space-y-2"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-mono font-bold text-white bg-neutral-800 px-2 py-0.5 rounded">
-                      {drill.sets} SETS × {drill.reps}
-                    </span>
-                    <span className="text-[10px] font-mono text-neutral-400">
-                      • {drill.equipment}
-                    </span>
-                  </div>
-                  <h3 className="text-xs font-bold font-display text-white mt-1">
-                    {drill.name}
-                  </h3>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleAddDrillToRoutine(drill)}
-                  className="bg-white text-black hover:bg-neutral-200 text-[11px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition-all shadow-sm cursor-pointer shrink-0 active:scale-95"
-                  title="Add drill directly to today's workout"
-                >
-                  <Plus className="w-3 h-3 stroke-[3]" />
-                  <span>Add to Routine</span>
-                </button>
-              </div>
-
-              <p className="text-[11px] text-neutral-300 leading-snug">
-                {drill.procedure}
-              </p>
-
-              <div className="bg-black/60 border border-neutral-850 rounded-lg p-2 flex items-start gap-1.5">
-                <Zap className="w-3 h-3 text-white fill-white shrink-0 mt-0.5" />
-                <p className="text-[10px] text-neutral-300">
-                  <strong className="text-white">Pro Tip:</strong> {drill.proTip}
-                </p>
+                  );
+                })}
               </div>
             </div>
-          ))}
-        </div>
-      )}
+          );
+        })}
 
-      {/* Add Custom Goal Modal / Dialog */}
+        {/* Custom Goals section if user added any */}
+        {customGoals.length > 0 && (
+          <div className="space-y-2 pt-2 border-t border-neutral-900">
+            <span className="text-[10px] font-bold font-mono text-neutral-400 uppercase tracking-wider block">
+              Custom Objectives ({customGoals.length})
+            </span>
+            {customGoals.map((goal) => {
+              const isCompleted = !!completedStatus[goal.id];
+              const currentCount = goalCounts[goal.id] ?? (isCompleted ? (goal.targetCount || 1) : 0);
+
+              return (
+                <div
+                  key={goal.id}
+                  className={`border rounded-xl p-3 transition-all ${
+                    isCompleted
+                      ? 'bg-neutral-900/40 border-neutral-800 opacity-85'
+                      : 'bg-neutral-900/80 hover:bg-neutral-900 border-neutral-800'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleGoal(goal.id, goal.targetCount)}
+                      className="mt-0.5 flex-shrink-0 cursor-pointer focus:outline-none"
+                    >
+                      {isCompleted ? (
+                        <CheckCircle2 className="w-4 h-4 text-white fill-white stroke-[2.5]" />
+                      ) : (
+                        <Circle className="w-4 h-4 text-neutral-500 hover:text-neutral-300 transition-colors" />
+                      )}
+                    </button>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[9px] font-mono bg-purple-500/20 text-purple-300 border border-purple-500/30 px-1.5 py-0.2 rounded uppercase">
+                          Custom
+                        </span>
+                        <span className="text-[9px] font-mono text-neutral-400">
+                          {goal.category}
+                        </span>
+                      </div>
+                      <h3 className={`text-xs font-bold font-display mt-1 ${isCompleted ? 'text-neutral-400 line-through' : 'text-white'}`}>
+                        {goal.title}
+                      </h3>
+                      {goal.targetCount && (
+                        <div className="mt-2 flex items-center gap-2 pt-1 border-t border-neutral-850">
+                          <span className="text-[10px] font-mono text-neutral-400">Progress:</span>
+                          <div className="flex items-center bg-black border border-neutral-800 rounded-lg px-1.5 py-0.5 text-[11px] font-mono font-bold text-white gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleIncrementCount(goal, -1)}
+                              className="text-neutral-400 hover:text-white px-1 font-bold cursor-pointer"
+                            >
+                              -
+                            </button>
+                            <span>{currentCount} / {goal.targetCount} {goal.unit || 'reps'}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleIncrementCount(goal, 1)}
+                              className="text-neutral-400 hover:text-white px-1 font-bold cursor-pointer"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Add Custom Goal Modal */}
       {showAddGoalModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-neutral-950 border border-neutral-800 rounded-2xl max-w-sm w-full p-4.5 space-y-3.5 shadow-2xl animate-scaleIn">
-            <div className="flex items-center justify-between border-b border-neutral-850 pb-2.5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-neutral-950 border border-neutral-800 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl relative text-white">
+            <div className="flex items-center justify-between border-b border-neutral-850 pb-3">
               <div className="flex items-center gap-2">
                 <Target className="w-4 h-4 text-white" />
                 <h3 className="text-sm font-bold font-display uppercase tracking-wider text-white">
-                  Add {userProfile.sport} Match Goal
+                  Add Custom Goal
                 </h3>
               </div>
               <button
                 onClick={() => setShowAddGoalModal(false)}
-                className="text-neutral-400 hover:text-white text-xs font-mono px-2 py-1 rounded"
+                className="text-neutral-400 hover:text-white p-1 rounded-lg cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleAddCustomGoal} className="space-y-3">
               <div>
-                <label className="text-[11px] font-bold text-neutral-300 uppercase tracking-wider block mb-1">
-                  Goal Title / In-Game Challenge
+                <label className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 block mb-1">
+                  Goal Objective Title
                 </label>
                 <input
                   type="text"
-                  required
                   value={customTitle}
                   onChange={(e) => setCustomTitle(e.target.value)}
-                  placeholder={`e.g. Score 2 header goals today in match or Dunk 5 times`}
-                  className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white placeholder:text-neutral-500 focus:outline-none focus:border-white"
+                  placeholder="e.g. 5 dunk attempts in run"
+                  required
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-white"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[11px] font-bold text-neutral-300 uppercase tracking-wider block mb-1">
+                  <label className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 block mb-1">
                     Target Count
                   </label>
                   <input
                     type="number"
-                    min="1"
-                    max="50"
                     value={customTarget}
-                    onChange={(e) => setCustomTarget(parseInt(e.target.value) || 1)}
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-white"
+                    onChange={(e) => setCustomTarget(Math.max(1, Number(e.target.value)))}
+                    min={1}
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-white font-mono"
                   />
                 </div>
-
                 <div>
-                  <label className="text-[11px] font-bold text-neutral-300 uppercase tracking-wider block mb-1">
-                    Unit / Rep Type
+                  <label className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 block mb-1">
+                    Unit
                   </label>
                   <input
                     type="text"
                     value={customUnit}
                     onChange={(e) => setCustomUnit(e.target.value)}
-                    placeholder="e.g. dunks, headers, kills"
-                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-white"
+                    placeholder="dunks, headers, kills"
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-white font-mono"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-neutral-300 uppercase tracking-wider block mb-1">
+                <label className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 block mb-1">
                   Category
                 </label>
                 <select
                   value={customCategory}
-                  onChange={(e) => setCustomCategory(e.target.value as any)}
-                  className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-white"
+                  onChange={(e: any) => setCustomCategory(e.target.value)}
+                  className="w-full bg-neutral-900 border border-neutral-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-white font-mono"
                 >
-                  <option value="Scoring Play">Scoring Play (Goals, Dunks, Spikes)</option>
-                  <option value="Match Objective">Match Objective (Takeoffs, Separation)</option>
-                  <option value="Aerial Duel">Aerial Duel (Rebounds, Headers, Blocks)</option>
-                  <option value="In-Game Skill">In-Game Skill (Shot Contests, Serves)</option>
-                  <option value="Explosive Action">Explosive Action (Step-backs, Evasions)</option>
+                  <option value="Scoring Play">Scoring Play</option>
+                  <option value="Aerial Duel">Aerial Duel</option>
+                  <option value="Explosive Action">Explosive Action</option>
+                  <option value="In-Game Skill">In-Game Skill</option>
+                  <option value="Match Objective">Match Objective</option>
                 </select>
               </div>
 
-              <div className="flex items-center gap-2 pt-2 border-t border-neutral-850">
+              <div className="flex items-center gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowAddGoalModal(false)}
-                  className="flex-1 py-2 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 rounded-xl text-xs font-semibold transition-colors"
+                  className="flex-1 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 font-bold text-xs py-2.5 rounded-xl transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2 bg-white hover:bg-neutral-200 text-black rounded-xl text-xs font-bold transition-all shadow-md active:scale-95"
+                  className="flex-1 bg-white hover:bg-neutral-200 text-black font-bold text-xs py-2.5 rounded-xl transition-colors cursor-pointer"
                 >
                   Save Goal
                 </button>
