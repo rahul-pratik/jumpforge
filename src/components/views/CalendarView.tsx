@@ -3,6 +3,7 @@ import { Workout, JumpRecord, UserProfile, HabitLog, CommunityPost, WeeklySchedu
 import { defaultWeeklySchedule } from '../../data/initialData';
 import { ChevronLeft, ChevronRight, CheckCircle2, Trophy, XCircle, Plus, Calendar as CalendarIcon, Clock, Moon, Utensils, Sparkles, Shield, Lock, Save, Edit2, Share2, Check, Search, X, Target, Zap } from 'lucide-react';
 import { ShareLogModal } from '../modals/ShareLogModal';
+import { SportSuggestionsCard } from '../SportsSuggestionsCard';
 
 interface CalendarViewProps {
   userProfile: UserProfile;
@@ -517,8 +518,25 @@ Staying consistent and tracking every session in JumpForge Pro! 🔥`,
           </div>
         </div>
 
-        {/* SPORT PLAY DAY BADGE FOR SELECTED DAY */}
+        {/* TODAY'S MATCH & ATHLETIC GOALS (Displayed on Calendar Day of Today) */}
         {(() => {
+          const todayStr = new Date().toISOString().split('T')[0];
+          const isSelectedToday = selectedDayStr === todayStr;
+
+          if (isSelectedToday) {
+            return (
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5 px-0.5">
+                  <Target className="w-3.5 h-3.5 text-white" />
+                  <span className="text-[10px] font-bold font-mono text-neutral-400 uppercase tracking-wider">
+                    TODAY'S MATCH & ATHLETIC GOALS
+                  </span>
+                </div>
+                <SportSuggestionsCard userProfile={userProfile} />
+              </div>
+            );
+          }
+
           const selectedDateObj = new Date(selectedDayStr + 'T00:00:00');
           const dayOfWeekNames: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
           const dayName = dayOfWeekNames[selectedDateObj.getDay()];
@@ -555,82 +573,94 @@ Staying consistent and tracking every session in JumpForge Pro! 🔥`,
             Scheduled Session & Exercises
           </span>
           {selectedWorkout ? (
-            <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-3 space-y-3">
-              <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
-                <div>
-                  <span className="text-xs font-bold text-white font-display block">
-                    {selectedWorkout.title}
-                  </span>
-                  <span className="text-[11px] text-neutral-400">
-                    {selectedWorkout.category} • {selectedWorkout.durationMinutes} mins
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const newCompleted = !selectedWorkout.completed;
-                    const updated: Workout = {
-                      ...selectedWorkout,
-                      completed: newCompleted,
-                      exercises: selectedWorkout.exercises.map((e) => ({ ...e, completed: newCompleted })),
-                    };
-                    if (onSaveWorkout) onSaveWorkout(updated);
-                  }}
-                  className={`text-[10px] font-mono px-2.5 py-1 rounded-lg font-bold border transition-colors cursor-pointer flex items-center gap-1 ${
-                    selectedWorkout.completed
-                      ? 'bg-white text-black border-white hover:bg-neutral-200'
-                      : 'bg-black text-neutral-300 border-neutral-700 hover:border-white'
-                  }`}
-                >
-                  <CheckCircle2 className="w-3 h-3" />
-                  <span>{selectedWorkout.completed ? 'COMPLETED ✓' : 'MARK COMPLETED'}</span>
-                </button>
-              </div>
-
-              {/* Exercises List */}
-              <div className="space-y-1.5 pt-1">
-                <span className="text-[10px] font-mono text-neutral-400 uppercase block">
-                  Workout Exercises ({selectedWorkout.exercises.filter((e) => e.completed).length}/{selectedWorkout.exercises.length} Done):
+            selectedWorkout.category === 'Rest & Recovery' || (!selectedWorkout.exercises || selectedWorkout.exercises.length === 0) ? (
+              <div className="bg-neutral-900/40 border border-neutral-850 rounded-xl p-3.5 text-center space-y-1.5">
+                <Moon className="w-5 h-5 text-neutral-400 mx-auto" />
+                <span className="text-xs font-bold text-white font-display block">
+                  Rest & Active Recovery Day
                 </span>
-                {selectedWorkout.exercises.map((ex) => (
+                <p className="text-[11px] text-neutral-400">
+                  {selectedWorkout.notes || 'Focus on sleep, CNS restoration, hydration, and light mobility.'}
+                </p>
+              </div>
+            ) : (
+              <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-3 space-y-3">
+                <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
+                  <div>
+                    <span className="text-xs font-bold text-white font-display block">
+                      {selectedWorkout.title}
+                    </span>
+                    <span className="text-[11px] text-neutral-400">
+                      {selectedWorkout.category} • {selectedWorkout.durationMinutes} mins
+                    </span>
+                  </div>
                   <button
-                    key={ex.id}
                     type="button"
                     onClick={() => {
-                      const updatedExs = selectedWorkout.exercises.map((e) =>
-                        e.id === ex.id ? { ...e, completed: !e.completed } : e
-                      );
-                      const allDone = updatedExs.every((e) => e.completed);
+                      const newCompleted = !selectedWorkout.completed;
                       const updated: Workout = {
                         ...selectedWorkout,
-                        exercises: updatedExs,
-                        completed: allDone,
+                        completed: newCompleted,
+                        exercises: selectedWorkout.exercises.map((e) => ({ ...e, completed: newCompleted })),
                       };
                       if (onSaveWorkout) onSaveWorkout(updated);
                     }}
-                    className={`w-full p-2 rounded-lg text-xs flex items-center justify-between border transition-all cursor-pointer ${
-                      ex.completed
-                        ? 'bg-neutral-850/80 border-neutral-700 text-neutral-200 line-through'
-                        : 'bg-black border-neutral-800 text-white hover:border-neutral-700'
+                    className={`text-[10px] font-mono px-2.5 py-1 rounded-lg font-bold border transition-colors cursor-pointer flex items-center gap-1 ${
+                      selectedWorkout.completed
+                        ? 'bg-white text-black border-white hover:bg-neutral-200'
+                        : 'bg-black text-neutral-300 border-neutral-700 hover:border-white'
                     }`}
                   >
-                    <div className="flex items-center gap-2">
-                      <div
-                        className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
-                          ex.completed ? 'bg-white border-white text-black' : 'border-neutral-700 bg-neutral-900'
-                        }`}
-                      >
-                        {ex.completed && <Check className="w-3 h-3 stroke-[3]" />}
-                      </div>
-                      <span className="font-medium text-left">{ex.name}</span>
-                    </div>
-                    <span className="text-[10px] font-mono text-neutral-400">
-                      {ex.sets} x {ex.reps}
-                    </span>
+                    <CheckCircle2 className="w-3 h-3" />
+                    <span>{selectedWorkout.completed ? 'COMPLETED ✓' : 'MARK COMPLETED'}</span>
                   </button>
-                ))}
+                </div>
+
+                {/* Exercises List */}
+                <div className="space-y-1.5 pt-1">
+                  <span className="text-[10px] font-mono text-neutral-400 uppercase block">
+                    Workout Exercises ({selectedWorkout.exercises.filter((e) => e.completed).length}/{selectedWorkout.exercises.length} Done):
+                  </span>
+                  {selectedWorkout.exercises.map((ex) => (
+                    <button
+                      key={ex.id}
+                      type="button"
+                      onClick={() => {
+                        const updatedExs = selectedWorkout.exercises.map((e) =>
+                          e.id === ex.id ? { ...e, completed: !e.completed } : e
+                        );
+                        const allDone = updatedExs.every((e) => e.completed);
+                        const updated: Workout = {
+                          ...selectedWorkout,
+                          exercises: updatedExs,
+                          completed: allDone,
+                        };
+                        if (onSaveWorkout) onSaveWorkout(updated);
+                      }}
+                      className={`w-full p-2 rounded-lg text-xs flex items-center justify-between border transition-all cursor-pointer ${
+                        ex.completed
+                          ? 'bg-neutral-850/80 border-neutral-700 text-neutral-200 line-through'
+                          : 'bg-black border-neutral-800 text-white hover:border-neutral-700'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div
+                          className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
+                            ex.completed ? 'bg-white border-white text-black' : 'border-neutral-700 bg-neutral-900'
+                          }`}
+                        >
+                          {ex.completed && <Check className="w-3 h-3 stroke-[3]" />}
+                        </div>
+                        <span className="font-medium text-left">{ex.name}</span>
+                      </div>
+                      <span className="text-[10px] font-mono text-neutral-400">
+                        {ex.sets} x {ex.reps}
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )
           ) : (
             (() => {
               // Find corresponding schedule day for selectedDayStr
@@ -638,6 +668,20 @@ Staying consistent and tracking every session in JumpForge Pro! 🔥`,
               const dayOfWeekNames: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
               const dayName = dayOfWeekNames[selectedDateObj.getDay()];
               const matchedSchedule = weeklySchedule.find((s) => s.day === dayName) || weeklySchedule[0];
+
+              if (matchedSchedule.isRestDay) {
+                return (
+                  <div className="bg-neutral-900/40 border border-neutral-850 rounded-xl p-3.5 text-center space-y-1.5">
+                    <Moon className="w-5 h-5 text-neutral-400 mx-auto" />
+                    <span className="text-xs font-bold text-white font-display block">
+                      Rest & Active Recovery Day ({dayName})
+                    </span>
+                    <p className="text-[11px] text-neutral-400">
+                      {matchedSchedule.notes || 'No workout scheduled. Focus on sleep, CNS recovery, and mobility.'}
+                    </p>
+                  </div>
+                );
+              }
 
               return (
                 <div className="bg-neutral-900/60 border border-neutral-800 rounded-xl p-3 space-y-2">

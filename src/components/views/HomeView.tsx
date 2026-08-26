@@ -58,6 +58,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const todayDayName = daysOfWeek[new Date().getDay()];
   const todayScheduleDay = weeklySchedule.find((s) => s.day === todayDayName);
 
+  // Check if today is a designated sports drill / match day for the user
+  const sportsDrillDays = userProfile.sportsDrillDays || ['Monday', 'Wednesday', 'Friday'];
+  const isTodaySportDay = sportsDrillDays.includes(todayDayName);
+
   // Calculate jump height growth & recent improvements for ALL metrics
   const getMetricGrowth = (mKey: string) => {
     const records = jumpRecords
@@ -127,12 +131,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onOpenRecordJump={onOpenRecordJump}
       />
 
-      {/* Sport-Specific Suggestions & Match Objectives (e.g. Dunk 5 times, Score 2 header goals) */}
-      <SportSuggestionsCard
-        userProfile={userProfile}
-        onAddExerciseToDaily={onAddExerciseToDaily}
-        onOpenScheduleTab={onOpenScheduleTab}
-      />
+      {/* Sport-Specific Suggestions & Match Objectives (Only rendered if today is a sports day) */}
+      {isTodaySportDay && (
+        <SportSuggestionsCard
+          userProfile={userProfile}
+          onAddExerciseToDaily={onAddExerciseToDaily}
+          onOpenScheduleTab={onOpenScheduleTab}
+        />
+      )}
 
       {/* Growth Summary Grid for ALL Tracked Jump Metrics */}
       <div>

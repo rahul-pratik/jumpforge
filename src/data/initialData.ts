@@ -11,7 +11,7 @@ export const defaultUserProfile: UserProfile = {
   unitSystem: 'imperial',
   selectedMetrics: ['standingVert', 'runningVert', 'standingHoriz', 'runningHoriz'],
   subscriptionStatus: 'Free Tier',
-  isOnboarded: false,
+  isOnboarded: true,
   createdAt: '2026-07-01',
   avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=300&auto=format&fit=crop&sat=-100',
   showPfpInCommunity: true,
@@ -56,14 +56,10 @@ export const defaultWeeklySchedule: WeeklyScheduleDay[] = [
     day: 'Wednesday',
     title: 'Active Mobility & Recovery',
     category: 'Rest & Recovery',
-    durationMinutes: 30,
+    durationMinutes: 0,
     isRestDay: true,
-    notes: 'Contrast shower, foam rolling, dynamic hip flexor and ankle mobility.',
-    exercises: [
-      { id: 'ws-w1', name: 'Cossack Squat Mobility Flow', sets: 3, reps: '10 reps/side' },
-      { id: 'ws-w2', name: 'Band Pull-Throughs', sets: 3, reps: '15 reps' },
-      { id: 'ws-w3', name: 'Foam Roll Quads & Glutes', sets: 1, reps: '10 min' },
-    ],
+    notes: 'Rest & recovery day. Prioritize CNS restoration, contrast showers, light mobility, and hydration.',
+    exercises: [],
   },
   {
     day: 'Thursday',
@@ -111,10 +107,8 @@ export const defaultWeeklySchedule: WeeklyScheduleDay[] = [
     category: 'Rest & Recovery',
     durationMinutes: 0,
     isRestDay: true,
-    notes: 'Complete rest day. Prioritize 8.5+ hours sleep and hydration.',
-    exercises: [
-      { id: 'ws-su1', name: 'Full Rest & Light Stretches', sets: 1, reps: '15 min' },
-    ],
+    notes: 'Complete rest day. Prioritize 8.5+ hours sleep, recovery, and hydration.',
+    exercises: [],
   },
 ];
 
@@ -158,60 +152,5 @@ export const initialWorkouts: Workout[] = [];
 
 export const initialHabitLogs: HabitLog[] = [];
 
-export const initialPosts: CommunityPost[] = [
-  {
-    id: 'sample-post-1',
-    authorName: 'Alex Vance',
-    authorSport: 'Basketball • Pro Athlete',
-    authorAvatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    showPfpInCommunity: true,
-    timestamp: '2 hours ago',
-    content: 'Just set a new Standing Vert PR of 38.5 inches! Shoutout to @CoachDunk for the plyometric drop jump routine. Tagging @MarcusVert for the weekly jump off challenge! 🚀🏀',
-    metricTag: 'Standing Vert: 38.5 in',
-    likesCount: 14,
-    likedByMe: false,
-    commentsCount: 2,
-    viewsCount: 128,
-    mentions: ['CoachDunk', 'MarcusVert'],
-    comments: [
-      {
-        id: 'c1',
-        authorName: 'Coach Dunk',
-        timestamp: '1 hour ago',
-        content: 'Huge progress @AlexVance! Keep hitting those depth jumps!',
-        mentions: ['AlexVance'],
-      },
-      {
-        id: 'c2',
-        authorName: 'Marcus Vert',
-        timestamp: '30 mins ago',
-        content: 'Challenge accepted @AlexVance! Testing my max approach tomorrow 🔥',
-        mentions: ['AlexVance'],
-      },
-    ],
-  },
-  {
-    id: 'sample-post-2',
-    authorName: 'Jordan Fly',
-    authorSport: 'Track & Field • Elite',
-    authorAvatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-    showPfpInCommunity: true,
-    timestamp: '5 hours ago',
-    content: 'Hit 124 inches on the Standing Broad Jump today. Big thanks to @AlexVance and @JordanFly for motivation in the JumpForge community!',
-    metricTag: 'Standing Broad: 124.0 in',
-    likesCount: 8,
-    likedByMe: true,
-    commentsCount: 1,
-    viewsCount: 84,
-    mentions: ['AlexVance', 'JordanFly'],
-    comments: [
-      {
-        id: 'c3',
-        authorName: 'Alex Vance',
-        timestamp: '4 hours ago',
-        content: 'Monster distance @JordanFly! Keep pushing the limits!',
-        mentions: ['JordanFly'],
-      },
-    ],
-  },
-];
+export const initialPosts: CommunityPost[] = [];
+

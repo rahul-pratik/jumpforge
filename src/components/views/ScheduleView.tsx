@@ -243,8 +243,8 @@ Synced directly to my athletic calendar in JumpForge Pro! 🔥`,
           durationMinutes: durationInput,
           isRestDay: isRestDayInput,
           notes: notesInput.trim(),
-          exercises: exercisesList,
-          warmupSteps: warmupStepsList,
+          exercises: isRestDayInput ? [] : exercisesList,
+          warmupSteps: isRestDayInput ? [] : warmupStepsList,
         };
       }
       return s;
@@ -260,7 +260,7 @@ Synced directly to my athletic calendar in JumpForge Pro! 🔥`,
       onSaveWorkout({
         ...existingWorkout,
         title: titleInput.trim() || `${activeDay} Routine`,
-        exercises: exercisesList,
+        exercises: isRestDayInput ? [] : exercisesList,
       });
     }
   };
@@ -1086,99 +1086,116 @@ Synced directly to my athletic calendar in JumpForge Pro! 🔥`,
               </div>
             )}
 
-            {/* Exercises List & Completion Controls */}
-            <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold font-mono text-neutral-400 uppercase">
-                  Designated Exercises ({currentScheduleDay.exercises?.length || 0})
-                </span>
-                <span className="text-[10px] font-mono text-neutral-400">
-                  Tap exercise to mark done
-                </span>
+            {/* Rest Day vs Exercises List & Completion Controls */}
+            {currentScheduleDay.isRestDay ? (
+              <div className="bg-neutral-900/40 border border-neutral-850 rounded-xl p-5 text-center space-y-2">
+                <Moon className="w-6 h-6 text-neutral-400 mx-auto" />
+                <h3 className="text-sm font-bold text-white font-display uppercase tracking-wider">
+                  Rest & CNS Recovery Day
+                </h3>
+                <p className="text-xs text-neutral-400 max-w-xs mx-auto leading-relaxed">
+                  {currentScheduleDay.notes || 'No workout scheduled for today. Prioritize central nervous system restoration, 8+ hours of quality sleep, hydration, and gentle mobility.'}
+                </p>
+                <div className="pt-2 flex items-center justify-center gap-3 text-[10px] font-mono text-neutral-500">
+                  <span>• Hydrate (3-4L)</span>
+                  <span>• Sleep (8+ hrs)</span>
+                  <span>• Active Recovery</span>
+                </div>
               </div>
+            ) : (
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold font-mono text-neutral-400 uppercase">
+                    Designated Exercises ({currentScheduleDay.exercises?.length || 0})
+                  </span>
+                  <span className="text-[10px] font-mono text-neutral-400">
+                    Tap exercise to mark done
+                  </span>
+                </div>
 
-              {currentScheduleDay.exercises && currentScheduleDay.exercises.length > 0 ? (
-                <div className="space-y-2">
-                  {currentScheduleDay.exercises.map((ex, idx) => {
-                    const trackedEx = activeDayWorkout.exercises.find((e) => e.id === ex.id || e.name === ex.name);
-                    const isDone = trackedEx ? trackedEx.completed : false;
+                {currentScheduleDay.exercises && currentScheduleDay.exercises.length > 0 ? (
+                  <div className="space-y-2">
+                    {currentScheduleDay.exercises.map((ex, idx) => {
+                      const trackedEx = activeDayWorkout.exercises.find((e) => e.id === ex.id || e.name === ex.name);
+                      const isDone = trackedEx ? trackedEx.completed : false;
 
-                    return (
-                      <div
-                        key={ex.id || idx}
-                        onClick={() => handleToggleActiveDayExercise(ex.id)}
-                        className={`border rounded-xl p-3 flex items-center justify-between cursor-pointer transition-all ${
-                          isDone
-                            ? 'bg-neutral-900/90 border-neutral-700'
-                            : 'bg-neutral-900/50 hover:bg-neutral-900 border-neutral-800'
+                      return (
+                        <div
+                          key={ex.id || idx}
+                          onClick={() => handleToggleActiveDayExercise(ex.id)}
+                          className={`border rounded-xl p-3 flex items-center justify-between cursor-pointer transition-all ${
+                            isDone
+                              ? 'bg-neutral-900/90 border-neutral-700'
+                              : 'bg-neutral-900/50 hover:bg-neutral-900 border-neutral-800'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            {isDone ? (
+                              <CheckCircle2 className="w-5 h-5 text-white fill-white stroke-[2.5]" />
+                            ) : (
+                              <Circle className="w-5 h-5 text-neutral-500" />
+                            )}
+                            <div>
+                              <span className={`text-xs font-bold block font-display ${
+                                isDone ? 'line-through text-neutral-400' : 'text-white'
+                              }`}>
+                                {ex.name}
+                              </span>
+                              <span className="text-[10px] font-mono text-neutral-400">
+                                {ex.sets} sets × {ex.reps} {ex.weight ? `• ${ex.weight}` : ''}
+                              </span>
+                            </div>
+                          </div>
+
+                          <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded border ${
+                            isDone
+                              ? 'bg-white text-black border-white'
+                              : 'bg-black text-neutral-400 border-neutral-800'
+                          }`}>
+                            {isDone ? 'DONE ✓' : `#${idx + 1}`}
+                          </span>
+                        </div>
+                      );
+                    })}
+
+                    {/* Complete Workout & Save to Calendar Button */}
+                    <div className="pt-2">
+                      <button
+                        type="button"
+                        onClick={handleCompleteFullWorkout}
+                        className={`w-full py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md ${
+                          activeDayWorkout.completed
+                            ? 'bg-neutral-900 text-white border border-neutral-700 hover:bg-neutral-850'
+                            : 'bg-white text-black hover:bg-neutral-200'
                         }`}
                       >
-                        <div className="flex items-center gap-3">
-                          {isDone ? (
-                            <CheckCircle2 className="w-5 h-5 text-white fill-white stroke-[2.5]" />
-                          ) : (
-                            <Circle className="w-5 h-5 text-neutral-500" />
-                          )}
-                          <div>
-                            <span className={`text-xs font-bold block font-display ${
-                              isDone ? 'line-through text-neutral-400' : 'text-white'
-                            }`}>
-                              {ex.name}
-                            </span>
-                            <span className="text-[10px] font-mono text-neutral-400">
-                              {ex.sets} sets × {ex.reps} {ex.weight ? `• ${ex.weight}` : ''}
-                            </span>
-                          </div>
-                        </div>
-
-                        <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded border ${
-                          isDone
-                            ? 'bg-white text-black border-white'
-                            : 'bg-black text-neutral-400 border-neutral-800'
-                        }`}>
-                          {isDone ? 'DONE ✓' : `#${idx + 1}`}
-                        </span>
-                      </div>
-                    );
-                  })}
-
-                  {/* Complete Workout & Save to Calendar Button */}
-                  <div className="pt-2">
+                        {activeDayWorkout.completed ? (
+                          <>
+                            <CheckCircle2 className="w-4 h-4 text-white" />
+                            <span>✓ Workout Completed & Saved to Calendar! (Tap to Undo)</span>
+                          </>
+                        ) : (
+                          <>
+                            <Check className="w-4 h-4 stroke-[2.5]" />
+                            <span>Complete {activeDay} Routine & Save to Calendar</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-neutral-900/40 border border-neutral-850 rounded-xl p-4 text-center">
+                    <p className="text-xs text-neutral-400">No specific exercises designated for {activeDay}.</p>
                     <button
-                      type="button"
-                      onClick={handleCompleteFullWorkout}
-                      className={`w-full py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md ${
-                        activeDayWorkout.completed
-                          ? 'bg-neutral-900 text-white border border-neutral-700 hover:bg-neutral-850'
-                          : 'bg-white text-black hover:bg-neutral-200'
-                      }`}
+                      onClick={handleStartEditing}
+                      className="mt-2 text-xs text-white font-bold underline cursor-pointer"
                     >
-                      {activeDayWorkout.completed ? (
-                        <>
-                          <CheckCircle2 className="w-4 h-4 text-white" />
-                          <span>✓ Workout Completed & Saved to Calendar! (Tap to Undo)</span>
-                        </>
-                      ) : (
-                        <>
-                          <Check className="w-4 h-4 stroke-[2.5]" />
-                          <span>Complete {activeDay} Routine & Save to Calendar</span>
-                        </>
-                      )}
+                      Click "Edit {activeDay}" to add exercises from catalog
                     </button>
                   </div>
-                </div>
-              ) : (
-                <div className="bg-neutral-900/40 border border-neutral-850 rounded-xl p-4 text-center">
-                  <p className="text-xs text-neutral-400">No specific exercises designated for {activeDay}.</p>
-                  <button
-                    onClick={handleStartEditing}
-                    className="mt-2 text-xs text-white font-bold underline cursor-pointer"
-                  >
-                    Click "Edit {activeDay}" to add exercises from catalog
-                  </button>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>

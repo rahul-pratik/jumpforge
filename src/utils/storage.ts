@@ -209,7 +209,22 @@ export const saveSavedPostIds = (ids: string[]): void => {
 export const loadWeeklySchedule = (): WeeklyScheduleDay[] => {
   try {
     const data = localStorage.getItem(KEYS.WEEKLY_SCHEDULE);
-    if (data) return JSON.parse(data);
+    if (data) {
+      const parsed: WeeklyScheduleDay[] = JSON.parse(data);
+      // Clean up any legacy saved exercises on rest days (e.g. Wednesday and Sunday)
+      const sanitized = parsed.map((day) => {
+        if (day.isRestDay || day.day === 'Wednesday' || day.day === 'Sunday') {
+          return {
+            ...day,
+            isRestDay: true,
+            exercises: [],
+            durationMinutes: day.durationMinutes || 0,
+          };
+        }
+        return day;
+      });
+      return sanitized;
+    }
   } catch (e) {
     console.error('Error loading weekly schedule:', e);
   }

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { JumpRecord, HabitLog, UserProfile, JumpMetricType, isPremiumUser, CommunityPost } from '../../type';
 import { METRIC_LABELS } from '../../data/initialData';
 import { convertJumpValue, formatJumpMetric, JumpUnit } from '../../utils/units';
-import { JumpConsistencyDiagnostic } from '../JumpConsistencyDiagnostic';
 import {
   ResponsiveContainer,
   LineChart,
@@ -13,9 +12,8 @@ import {
   CartesianGrid,
   BarChart,
   Bar,
-  Legend,
 } from 'recharts';
-import { Trophy, TrendingUp, Activity, Award, Flame, Zap, Lock, Sparkles, Share2, Target, CheckCircle2, Shield } from 'lucide-react';
+import { Trophy, TrendingUp, Activity, Flame, Lock, Sparkles, CheckCircle2 } from 'lucide-react';
 
 interface ProgressViewProps {
   userProfile: UserProfile;
@@ -34,14 +32,13 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   onOpenRecordJump,
   onUpdateProfile,
   onUpgrade,
-  onShareToCommunity,
 }) => {
   const isPremium = isPremiumUser(userProfile);
   const [activeMetricTab, setActiveMetricTab] = useState<JumpMetricType>(
     userProfile.selectedMetrics[0] || 'standingVert'
   );
   const [jumpUnit, setJumpUnit] = useState<JumpUnit>(userProfile.preferredJumpUnit || 'in');
-  const [shareSuccessMsg, setShareSuccessMsg] = useState<string | null>(null);
+  const [shareSuccessMsg] = useState<string | null>(null);
 
   React.useEffect(() => {
     if (userProfile.preferredJumpUnit) {
@@ -105,53 +102,6 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     weeklyTrendDisplay = `${Number(ratePerWeek) >= 0 ? '+' : ''}${ratePerWeek} ${jumpUnit}/wk`;
   }
 
-  // Sports Drills & Goals Analytics Data
-  const sportsDrillDays = userProfile.sportsDrillDays || ['Monday', 'Wednesday', 'Friday'];
-  const customGoals = userProfile.customSportsGoals || [
-    'Penultimate Step Plant Velocity',
-    'Max Reach Rim & Spike Touch',
-    'Deceleration Landing Stability',
-  ];
-
-  const sportsDrillVolumeData = [
-    { day: 'Mon', drills: sportsDrillDays.includes('Monday') ? 4 : 0, intensity: sportsDrillDays.includes('Monday') ? 85 : 0 },
-    { day: 'Tue', drills: sportsDrillDays.includes('Tuesday') ? 3 : 0, intensity: sportsDrillDays.includes('Tuesday') ? 70 : 0 },
-    { day: 'Wed', drills: sportsDrillDays.includes('Wednesday') ? 4 : 0, intensity: sportsDrillDays.includes('Wednesday') ? 90 : 0 },
-    { day: 'Thu', drills: sportsDrillDays.includes('Thursday') ? 3 : 0, intensity: sportsDrillDays.includes('Thursday') ? 60 : 0 },
-    { day: 'Fri', drills: sportsDrillDays.includes('Friday') ? 5 : 0, intensity: sportsDrillDays.includes('Friday') ? 95 : 0 },
-    { day: 'Sat', drills: sportsDrillDays.includes('Saturday') ? 3 : 0, intensity: sportsDrillDays.includes('Saturday') ? 80 : 0 },
-    { day: 'Sun', drills: sportsDrillDays.includes('Sunday') ? 2 : 0, intensity: sportsDrillDays.includes('Sunday') ? 40 : 0 },
-  ];
-
-  const categoryBreakdownData = [
-    { category: 'Approach', value: 35 },
-    { category: 'Power', value: 25 },
-    { category: 'Agility', value: 20 },
-    { category: 'Landing', value: 20 },
-  ];
-
-  const handleShareSportsAnalytics = () => {
-    if (onShareToCommunity) {
-      onShareToCommunity({
-        authorName: userProfile.name,
-        authorSport: userProfile.sport,
-        authorAvatarUrl: userProfile.avatarUrl,
-        showPfpInCommunity: userProfile.showPfpInCommunity !== false,
-        metricTag: 'Sports Goals & Drills',
-        content: `🎯 SPORTS GOALS & DRILL PROGRESS UPDATE:
-• Sport: ${userProfile.sport} (${userProfile.experienceLevel})
-• Dedicated Drill Days: ${sportsDrillDays.join(', ')}
-• Active Sports Goals: ${customGoals.join(' | ')}
-• Consistency Rate: ${consistencyPercent}% | Best PR: ${bestDisplay}
-
-Tracking explosive athletic progress with JumpForge Pro! ⚡`,
-      });
-
-      setShareSuccessMsg('Sports progress & drill analytics shared to Community!');
-      setTimeout(() => setShareSuccessMsg(null), 3000);
-    }
-  };
-
   return (
     <div className="space-y-5 pb-20 pt-2 px-4 max-w-md mx-auto">
       {/* Toast */}
@@ -179,7 +129,7 @@ Tracking explosive athletic progress with JumpForge Pro! ⚡`,
                 </span>
               </div>
               <p className="text-[11px] text-neutral-400 mt-1 leading-relaxed">
-                Upgrade to Pro Athlete to unlock full sports drill velocity graphs, weekly rate of improvement, and detailed training analytics.
+                Upgrade to Pro Athlete to unlock full jump metric graphs, weekly rate of improvement, and detailed recovery trends.
               </p>
             </div>
           </div>
@@ -201,7 +151,7 @@ Tracking explosive athletic progress with JumpForge Pro! ⚡`,
             Performance Analytics
           </h1>
           <p className="text-xs text-neutral-400 mt-0.5">
-            Sports goals, drill velocity, & athletic trends
+            Jump metrics, sleep, & recovery trends
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -291,95 +241,6 @@ Tracking explosive athletic progress with JumpForge Pro! ⚡`,
         </div>
       </div>
 
-      {/* SPORTS GOALS & DRILLS ANALYTICS SECTION */}
-      <div className="bg-neutral-950 border border-neutral-850 rounded-2xl p-4 shadow-xl space-y-3">
-        <div className="flex items-center justify-between border-b border-neutral-900 pb-2">
-          <div className="flex items-center gap-2">
-            <Target className="w-4 h-4 text-amber-400" />
-            <span className="text-xs font-bold font-display uppercase tracking-wider text-white">
-              Sports Drills & Goals Analytics
-            </span>
-          </div>
-          <button
-            onClick={handleShareSportsAnalytics}
-            className="text-[10px] font-mono text-neutral-300 hover:text-white flex items-center gap-1 bg-neutral-900 px-2 py-1 rounded border border-neutral-800 cursor-pointer"
-          >
-            <Share2 className="w-3 h-3" />
-            <span>Share to Community</span>
-          </button>
-        </div>
-
-        {/* Selected Drill Days & Goals Overview */}
-        <div className="bg-neutral-900/60 border border-neutral-800 rounded-xl p-3 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono text-neutral-400 uppercase">
-              Assigned Sports Drill Days ({sportsDrillDays.length}/week):
-            </span>
-            <span className="text-[10px] font-mono text-white font-bold">
-              {userProfile.sport} Discipline
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => {
-              const isActive = sportsDrillDays.includes(day as any);
-              return (
-                <span
-                  key={day}
-                  className={`text-[9px] font-mono px-2 py-0.5 rounded-md font-bold uppercase ${
-                    isActive
-                      ? 'bg-amber-400 text-black border border-amber-300'
-                      : 'bg-neutral-950 text-neutral-500 border border-neutral-850'
-                  }`}
-                >
-                  {day.slice(0, 3)}
-                </span>
-              );
-            })}
-          </div>
-
-          <div className="pt-1 text-[11px] text-neutral-300 space-y-1 border-t border-neutral-800/80">
-            <span className="text-[10px] font-mono text-neutral-400 block uppercase">
-              Current Sports Goals:
-            </span>
-            <ul className="space-y-1">
-              {customGoals.map((g, i) => (
-                <li key={i} className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span>{g}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        {/* Sports Drills Weekly Volume Bar Chart */}
-        <div className="space-y-1.5">
-          <span className="text-[10px] font-mono text-neutral-400 block uppercase">
-            Weekly Sports Drill Frequency & Intensity
-          </span>
-          <div className="h-40 w-full pt-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={sportsDrillVolumeData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#262626" />
-                <XAxis dataKey="day" stroke="#717171" fontSize={10} tickLine={false} />
-                <YAxis stroke="#717171" fontSize={10} tickLine={false} domain={[0, 6]} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#0a0a0a',
-                    borderColor: '#404040',
-                    borderRadius: '8px',
-                    fontSize: '11px',
-                    color: '#ffffff',
-                  }}
-                />
-                <Bar dataKey="drills" fill="#f59e0b" name="Drill Count" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-
       {/* Jump Metrics Chart Selector */}
       <div className="bg-neutral-950 border border-neutral-850 rounded-2xl p-4 shadow-xl space-y-3">
         <div className="flex items-center justify-between border-b border-neutral-900 pb-2">
@@ -450,13 +311,6 @@ Tracking explosive athletic progress with JumpForge Pro! ⚡`,
           )}
         </div>
       </div>
-
-      {/* Jump Consistency Score Diagnostic Component */}
-      <JumpConsistencyDiagnostic
-        jumpRecords={jumpRecords}
-        jumpUnit={jumpUnit}
-        onOpenRecordJump={onOpenRecordJump}
-      />
 
       {/* Sleep Performance Chart */}
       <div className="bg-neutral-950 border border-neutral-850 rounded-2xl p-4 shadow-xl space-y-3">
