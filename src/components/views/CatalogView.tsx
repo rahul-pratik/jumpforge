@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { UserProfile, isPremiumUser, ExerciseItem } from '../../type';
 import { EXERCISE_CATALOG, ExerciseCatalogItem } from '../../data/exerciseCatalog';
-import { BookOpen, Search, Flame, Lock, Check, Plus, ShieldCheck, Sparkles, Zap, Target } from 'lucide-react';
+import { BookOpen, Search, Flame, Lock, Check, Plus, Sparkles, X } from 'lucide-react';
 
 interface CatalogViewProps {
   userProfile: UserProfile;
@@ -32,11 +32,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const filteredCatalog = EXERCISE_CATALOG.filter((item) => {
     const matchesCategory =
       selectedCategory === 'All' || item.category === selectedCategory;
+    const query = searchQuery.trim().toLowerCase();
     const matchesSearch =
-      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.targetMuscles.some((m) => m.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      item.equipment.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.subCategory.toLowerCase().includes(searchQuery.toLowerCase());
+      !query ||
+      item.name.toLowerCase().includes(query) ||
+      item.targetMuscles.some((m) => m.toLowerCase().includes(query)) ||
+      item.equipment.toLowerCase().includes(query) ||
+      item.subCategory.toLowerCase().includes(query);
     return matchesCategory && matchesSearch;
   });
 
@@ -60,7 +62,64 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   };
 
   return (
-    <div className="space-y-4 max-w-md mx-auto pb-24 animate-fadeIn">
+    <div className="space-y-4 max-w-md mx-auto pb-24 animate-fadeIn" id="catalog-view">
+      {/* Top Search Bar */}
+      <div className="sticky top-0 z-20 bg-black/90 backdrop-blur-md pt-1 pb-1 space-y-2">
+        <div className="relative">
+          <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            id="catalog-exercise-search-input"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search exercises by name (e.g., Depth Jump, Squat)..."
+            className="w-full bg-neutral-900 border border-neutral-750 focus:border-white rounded-xl pl-10 pr-9 py-2.5 text-xs text-white placeholder:text-neutral-500 focus:outline-none transition-all shadow-md font-medium"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              id="clear-catalog-search-button"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white p-0.5 rounded-full hover:bg-neutral-800 transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Category Filter Pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          {categories.map((cat) => {
+            const count =
+              cat === 'All'
+                ? EXERCISE_CATALOG.length
+                : EXERCISE_CATALOG.filter((i) => i.category === cat).length;
+            return (
+              <button
+                key={cat}
+                type="button"
+                id={`catalog-category-filter-${cat.toLowerCase().replace(/\s+/g, '-')}`}
+                onClick={() => setSelectedCategory(cat)}
+                className={`text-[10px] font-mono whitespace-nowrap px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer flex items-center gap-1 ${
+                  selectedCategory === cat
+                    ? 'bg-white text-black border-white font-bold shadow-sm'
+                    : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:border-neutral-700 hover:text-white'
+                }`}
+              >
+                <span>{cat}</span>
+                <span
+                  className={`text-[9px] px-1 rounded ${
+                    selectedCategory === cat ? 'bg-neutral-200 text-black' : 'bg-black text-neutral-500'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Header Banner */}
       <div className="bg-gradient-to-br from-neutral-900 via-black to-neutral-950 border border-neutral-800 rounded-2xl p-4 sm:p-5 shadow-xl relative overflow-hidden">
         <div className="flex items-center justify-between border-b border-neutral-850 pb-3">
@@ -70,10 +129,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             </div>
             <div>
               <h1 className="text-base font-bold font-display uppercase tracking-wider text-white">
-                Exercise & Procedure Library
+                Exercise Library
               </h1>
               <p className="text-[11px] text-neutral-400">
-                Complete jump biomechanics & execution references
+                {filteredCatalog.length} exercises matching criteria
               </p>
             </div>
           </div>
@@ -95,7 +154,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           {!isPremium && (
             <button
               onClick={onUpgrade}
-              className="text-[10px] font-bold font-mono bg-white text-black px-2.5 py-1 rounded-lg hover:bg-neutral-200 transition-colors flex items-center gap-1 shadow"
+              className="text-[10px] font-bold font-mono bg-white text-black px-2.5 py-1 rounded-lg hover:bg-neutral-200 transition-colors flex items-center gap-1 shadow cursor-pointer"
             >
               <Sparkles className="w-3 h-3 fill-black" />
               <span>Unlock Pro</span>
@@ -104,36 +163,21 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         </div>
       </div>
 
-      {/* Search Bar & Categories */}
-      <div className="space-y-2">
-        <div className="relative">
-          <Search className="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search exercises, muscles, equipment..."
-            className="w-full bg-neutral-900 border border-neutral-800 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white focus:outline-none focus:border-white transition-colors"
-          />
+      {/* Search status bar when active query */}
+      {searchQuery && (
+        <div className="flex items-center justify-between px-1 text-xs">
+          <span className="text-neutral-400 text-[11px]">
+            Showing results for <span className="text-white font-bold">"{searchQuery}"</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            className="text-[10px] font-mono text-neutral-400 hover:text-white underline cursor-pointer"
+          >
+            Clear filter
+          </button>
         </div>
-
-        {/* Category Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className={`text-[11px] font-mono whitespace-nowrap px-3 py-1.5 rounded-lg border transition-all ${
-                selectedCategory === cat
-                  ? 'bg-white text-black border-white font-bold shadow-sm'
-                  : 'bg-neutral-950 text-neutral-400 border-neutral-850 hover:border-neutral-700'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-      </div>
+      )}
 
       {/* Catalog Items List */}
       <div className="space-y-3">

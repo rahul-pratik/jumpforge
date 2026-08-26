@@ -354,7 +354,7 @@ Synced directly to my athletic calendar in JumpForge Pro! 🔥`,
   const isActiveDaySportDay = sportPlayDays.includes(activeDay);
 
   return (
-    <div className="space-y-4 max-w-4xl mx-auto pb-12">
+    <div className="space-y-5 pb-20 pt-2 px-4 max-w-md mx-auto">
       {/* Toast Notification */}
       {shareSuccessMsg && (
         <div className="bg-white text-black text-xs font-mono font-bold px-4 py-2.5 rounded-xl border border-neutral-200 shadow-2xl flex items-center justify-between animate-fadeIn">
